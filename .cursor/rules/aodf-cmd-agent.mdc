@@ -1,0 +1,41 @@
+# AODF 本机命令代理（cmd_agent）等待协议
+
+适用范围：本仓库任意 Agent／子代理经 `d:\tmp\aodf_cmd_agent` 代跑构建或单测时。`alwaysApply: true`。
+
+## 为什么会「空等到读秒结束」
+
+`AwaitShell` 只监视**本会话启动的 Shell 终端输出**，不会因为外部 `aodf_cmd_agent.exe` 写了 `outbox`／`notify` 而醒来。  
+若投递 `inbox\*.req` 后对 `AwaitShell` 设成接近任务超时的长阻塞（例如几十万毫秒）且不轮询文件，就会干等到读秒结束，即使 CMD 窗里任务早已跑完。
+
+## 强制等待方式（唯一正确）
+
+投递后**短睡＋读文件**循环，禁止一次睡满任务超时：
+
+1. `Write` → `d:\tmp\aodf_cmd_agent\inbox\<id>.req`（`id` 用文件名去掉 `.req`）
+2. 循环（每轮 `AwaitShell` 的 `block_until_ms` 取 **6000～10000**（约 6～10 秒），**上限 10 秒**；默认 6 秒，想少轮次时可拉到 10 秒。编译实际结束后，最坏再等一轮间隔才会读到 `.done`，故最坏察觉延迟 = 本轮间隔 ≤ 10 秒。最多按 `timeout_ms` 折算轮数）：
+   - 可选：`processing\<id>.req` 已出现 → **已取件在跑**（inbox 变空是正常认领，不是没取件）
+   - `Read` `d:\tmp\aodf_cmd_agent\notify\<id>.done`  
+     （优先盯这份；不要只盯 `LATEST`，以免被别的任务覆盖误判）
+   - 若文件尚不存在或读失败 → 再按同一间隔短睡后继续
+   - 若已存在 → 解析 `status=`／`exit_code=`／`res=`，再 `Read` 对应 `outbox\<id>.res`，**立刻收口**，结束循环
+3. 可选：同时看 CMD 窗是否出现 `DONE id=<id>`；那只是人眼确认，**不能**代替读 `notify\<id>.done`
+
+## 禁止
+
+- 投递后 `AwaitShell(block_until_ms ≈ 任务超时)` 且中途不 `Read notify\<id>.done`
+- 单轮间隔 **超过 10 秒**（禁止 15／20／30／45 秒等「自行加长」）
+- 假设「子进程结束会推送进对话」或「会唤醒 AwaitShell」
+- 因 `inbox` 里 `.req` 消失就断定「没取件／代理挂了」——认领后文件在 `processing\`；未出现 `.done` 只表示**尚未完成**
+- 并行往同一 inbox 丢多个 `.req` 却只轮询 `notify\LATEST`（串行投递，或每个 id 各盯自己的 `.done`）
+- 同时开两个 `start.bat` 抢同一 inbox（代理启动时应单实例；若仍看到双窗，关掉不再刷日志的那一个）
+
+## 请求与结果路径
+
+- 待取：`d:\tmp\aodf_cmd_agent\inbox\<id>.req`
+- 执行中：`d:\tmp\aodf_cmd_agent\processing\<id>.req`
+- 完成后请求副本：`d:\tmp\aodf_cmd_agent\done\<id>.req`
+- 完成摘要：`d:\tmp\aodf_cmd_agent\notify\<id>.done`
+- 最近一次（仅辅助）：`d:\tmp\aodf_cmd_agent\notify\LATEST`
+- 全文：`d:\tmp\aodf_cmd_agent\outbox\<id>.res`
+
+协议细节以 `d:\tmp\aodf_cmd_agent\README.txt` 为准。

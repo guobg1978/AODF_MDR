@@ -1,0 +1,88 @@
+---
+description: Agent outputs go in the project Cursor folder
+alwaysApply: true
+---
+
+# AODF Cursor 产出目录
+
+本工程所有 Cursor/Agent 产出写入 `Cursor/`，不要散落到仓库根目录、资料厂商目录或临时 `_extract`。
+
+> **MDR 线采纳注（2026-12-07 · W0）**：本规则平移自旧仓 AODF（正文逐字采纳）。文内「入口地图 README／SYS 主本文件名／FMEA 生成脚本／DD 总表」等锚点随对应波次（W1-W5）在本仓落成后方为有效；未落成前目录布局以治理册 §2 为准（`specs/90-计划与BOM/2026-12-07_PLAN_MDR主线治理与瀑布开码计划_v1.0.md`）。
+
+## 大类
+
+- 审查、纪要、对比结论 → `Cursor/reviews/<主题夹>/`（文件名带 `REV`；**禁止**再往 `reviews/` 根目录扁平堆放）
+- 规格与设计 → `Cursor/specs/`（见下方子目录）
+- 计算、笔记、草稿、生成脚本 → `Cursor/notes/`（见下方 notes 分层）
+- 文件名：`YYYY-MM-DD_<类型>_<主题>[_v主.次].扩展名`（中文主题可用）
+- 不要改 `G&H/`、`福晶/`、`威佳/`、`CETC/` 里的原始资料
+- IDE Canvas 仍写在 Cursor 管理的 `canvases/`；同一结论必须另存一份到 `Cursor/reviews/<主题夹>/`
+
+## reviews 子目录（自 2026-09-30）
+
+| 路径 | 写什么 |
+| --- | --- |
+| `reviews/10-系统与FMEA/` | 系统需求拍板、FMEA 回写 |
+| `reviews/15-ICD与接口/` | ICD、固件升级、存储/Flash 子系统冻结 |
+| `reviews/20-FPGA/` | FPGA 各模块详设开篇 / G1 / 开口关闭 |
+| `reviews/30-MCU/` | MCU-BL / HAL / 架构与开码 |
+| `reviews/35-PC/` | 上位机软件 |
+| `reviews/40-HW/` | 硬件板级 |
+| `reviews/50-计划与门禁/` | 评审清单、G0/G1、开码目录、文档规则 |
+| `reviews/55-测试/` | TEST 回归回传、漏检、系统联调纪要 |
+| `reviews/90-早期与杂项/` | 早期无 `REV` 标签纪要及其它 |
+
+入口：`Cursor/reviews/README.md`。
+
+## notes 分层（自 2026-09-30）
+
+| 路径 | 写什么 |
+| --- | --- |
+| `notes/scripts/live/` | **反复使用**的同步 / 导出 / 生成脚本 |
+| `notes/scripts/archive/` | 一次性 `_patch_*` / 历史 `_gen_*`（可追溯，默认不再跑） |
+| `notes/scripts/misc/` | 其它脚本 |
+| `notes/drafts/` | Markdown 讨论草稿 |
+| `notes/scratch/` | 文本转储、临时 PDF |
+| `notes/_tools/` | 本机工具（tcc、ninja 等） |
+
+入口：`Cursor/notes/README.md`。
+
+## specs 子目录（自 2026-09-24）
+
+| 路径 | 写什么 |
+| --- | --- |
+| `specs/00-系统需求/` | 活 SYS 清单、DECOMP/FMEA、整机性能（类型 `SYS`） |
+| `specs/10-子系统设计需求/<主题>/` | 选型冻结、板界、模式与职责（类型 `SUB`；**Markdown 主本**） |
+| `specs/10-子系统设计需求/固件升级与配置Flash/` | MCU/FPGA 升级、PFlash MultiBoot、eFUSE/JTAG、强制维护态（类型 `SUB`） |
+| `specs/10-子系统设计需求/接口与数据约定/` | **ICD**（LUT/点元、主机协议、运动卡口、固件升级、配置维护；类型 `SUB`，文件名含 `ICD`；**Markdown 主本**） |
+| `specs/15-系统架构设计/` | **整机跨栈架构**（类型 `ARCH`；唯一合订主本）：就绪阶梯、允许分层、启动/联锁职责；从 HW 上收的系统框架 |
+| `specs/20-模块详细设计/HW\|FPGA\|MCU\|PC/<NN-名称>/` | 模块详细设计（类型 `DD`，主题含模块 ID 如 `HW-02`、`PC-01`） |
+| `specs/30-测试/` | 测试策略、回归矩阵、系统场景目录（类型 `PLAN`；**可执行用例仍在开码树**） |
+| `specs/90-计划与BOM/` | 日程、BOM、文件树（`PLAN`/`BOM`） |
+
+入口地图：`Cursor/README.md`；详细设计全量总表：`specs/20-模块详细设计/README.md`（HW+FPGA+MCU+PC，41 项）。
+
+**禁止**：再新建「AD9910 大包」详细设计夹。实时状态机 → `FPGA/`；非实时板载配置 → `MCU/`；上位机软件 → `PC/`；器件电路 → `HW/05` 或 `HW/06`；模式冻结 → `10/信号源与DDS/`。
+
+## 格式主本
+
+- **系统需求（SYS 及派生子模块 ID）**：**Markdown 主本**  
+  `specs/00-系统需求/2026-09-29_SYS_AODF系统需求清单.md`  
+  Excel `*AODF系统需求清单.xlsx` 仅为筛选/透视工作副本（`notes/scripts/live/_sync_sys_md_to_xlsx.py` 自 md 同步；若曾只改 xlsx，须立刻 `notes/scripts/live/_export_sys_xlsx_to_md.py` 回灌）
+- **子系统设计需求 / ICD**：**Markdown 主本**（含 `10/固件升级与配置Flash/`、`10/接口与数据约定/`）；xlsx 仅为寄存器/针表筛选副本
+- **系统架构（ARCH）**：**Markdown 主本**，`specs/15-系统架构设计/` 合订一册；整机状态/就绪/允许语义以 ARCH 为准，模块详设只引用
+- Markdown：默认叙事主本（详设、纪要、FMEA 文字摘要等）
+- Excel：仍可作活表主本的场景限于 **FMEA 评分表、BOM、针表、状态机/寄存器表**（非 SYS/SUB 清单与 ICD 叙事）
+- Word：仅导出评审包，禁止当唯一主本手改
+- 一种内容只有一个编辑主本
+
+## 需求冻结 ↔ FMEA
+
+拍板、改写系统需求（**先改 SYS Markdown 主本**）时，**同一轮必须**：
+
+1. 更新/新增相关 FMEA 失效模式与对策 ID（源表 `Cursor/notes/scripts/live/_gen_fmea.py`，重生 `specs/00-系统需求/` 下需求分解与 FMEA xlsx）
+2. 更新同目录 `*需求分解与设计FMEA.md` 摘要
+3. 写短纪要到 `Cursor/reviews/` 对应主题夹（可与拍板纪要合并）
+4. 需要 Excel 筛选时再跑 `notes/scripts/live/_sync_sys_md_to_xlsx.py`
+
+不要只改需求不改风险分析。

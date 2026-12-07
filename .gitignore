@@ -1,0 +1,105 @@
+﻿# OS / IDE
+Thumbs.db
+Desktop.ini
+~$*
+*.tmp
+*.bak
+.DS_Store
+
+# Excel / Office locks
+~$*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Local extracts / temp
+_extract/
+**/_extract/
+
+# CMake / host & target build trees
+**/build/
+**/host_build/
+**/build-target/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+Testing/
+DartConfiguration.tcl
+CTestTestfile.cmake
+
+# Build outputs
+*.o
+*.obj
+*.a
+*.lib
+*.elf
+*.map
+*.hex
+*.bin
+*.exe
+*.pdb
+
+# Local toolchain drops (see Cursor/notes/README.md)
+Cursor/notes/_tools/
+
+# Vivado / FPGA generated (sources and checked-in xdc stay tracked)
+fpga/**/.Xil/
+fpga/**/*.cache/
+fpga/**/*.gen/
+fpga/**/*.hw/
+fpga/**/*.ip_user_files/
+fpga/**/*.runs/
+fpga/**/*.sim/
+fpga/**/out/
+fpga/**/*.jou
+fpga/**/*.str
+fpga/**/vivado*.log
+fpga/**/webtalk*.jou
+fpga/**/webtalk*.log
+# Vivado droppings at repo root
+/vivado.jou
+/vivado.log
+/vivado_*.backup.jou
+/vivado_*.backup.log
+*.bit
+*.ltx
+
+# Vivado droppings found 2026-10-05: root .Xil cache, clockInfo dump, fpga/ run logs
+/.Xil/
+/clockInfo.txt
+/fpga/out_*.log
+
+# OrCAD / Capture local junk
+**/*-PSpiceFiles/
+*.DSNlck
+
+# Local build trees / runtime artifacts not for VCS (added 2026-11-19)
+firmware/mcu/tests/mcu/host_build_cov*/
+firmware/mcu/tests/mcu/host_build_probe/
+firmware/mcu/tests/mcu/qemu_sim/qemu_sim/
+software/pc/apps/aodf_studio/build_direct/
+software/pc/apps/aodf_studio/build_est_probe/
+software/pc/apps/aodf_studio/qt/build_log.txt
+sim_work/
+AODF.code-workspace
+.xcrg.log
+Cursor/vivado.jou
+Cursor/vivado.log
+/Datasheet.rar
+
+# cosim build outputs (2026-11-20 review ruling section 5 / census section 4.3)
+tools/cosim/out/
+
+# Hardware package & vendor originals (W0 ruling 2026-12-08): entity-migrated to the
+# worktree but never git-tracked - same practice as old repo AODF (0 tracked files under
+# hw/PCBA and Datasheet). 7 copied CAD files were Esafenet ciphertext-face (undecryptable
+# by python) and were deleted; masters stay in old repo hw/PCBA/MB/V20/work/.
+/hw/
+/datasheet/
