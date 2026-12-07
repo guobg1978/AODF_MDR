@@ -18,3 +18,4 @@
 | 版本 | 说明 |
 | --- | --- |
 | 0.1 | 2026-12-07（NA·W0 治理切换轮）：新板设立——CHG-MDR-TREE-01 首票 self-close＋MDR-QA-01/MDR-FPGA-01/MDR-GOV-01 三票迁入开立＋留旧仓参考两行；分拣总表＝治理册 §7（15 行三向） |
+| 0.2 | 2026-12-08（NA·首推回执·批 1）：origin 就绪＝github.com/guobg1978/AODF_MDR.git（用户创建）——**44eb040 首推 origin/main·ls-remote 验真·跟踪 ref 直写愈合**；首推 quirk 记档＝git.exe 在本仓**创建** `refs/remotes/origin` 被拦（推送本体成功、返回码被污染），python 补建跟踪面后恢复旧仓同款车道，后续推送照章程；AGENTS.md／治理册 §9「待用户创建」措辞随本轮回签为已就绪 | |
