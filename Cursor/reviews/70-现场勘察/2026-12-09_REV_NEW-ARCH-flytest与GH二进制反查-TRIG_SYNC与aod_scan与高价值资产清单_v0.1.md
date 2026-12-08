@@ -118,9 +118,43 @@
 
 ---
 
-## 5. 修订
+## 5. G&H 全部模拟量接口 × `H1 flytest 机台` 调用与返回值处理穷尽核查
+
+**结论：除 `read 10..14`（5 路温度）外，`H1 flytest 机台` 对 G&H 暴露的其它任何模拟量／状态寄存器均为零调用；其 USB 串口真实消费面已 100% 锁死为 `read 10..14`、`freq?`、`amp?` 三条只读指令。**
+
+### 5.1 穷尽性静态证明（`.NET` 元数据 `AssemblyRef` / `MemberRef` ＋ IL 全扫描）
+1. **程序集级**：全 `flytest_0713` 目录 84 个自研 EXE/DLL 中，仅 `UVLDS.exe` 与旧版 `UVLDSolod.exe` 的 `AssemblyRef` 引用了 `Aod.dll`。
+2. **方法导入级**：`UVLDS.exe`（及 `UVLDSolod.exe`）的 `MemberRef` 表中从 `Aod.dll` 导入的方法**总共只有 4 项**：
+   - `Aod.Service.ScanlabAodService::.ctor`
+   - `Aod.Service.ScanlabAodService::ReadTemp`
+   - `Aod.Service.ScanlabAodService::ReadFreq`
+   - `Aod.Service.ScanlabAodService::ReadAmp`
+   > `Aod.dll` 自身虽封装了通用 `ReadRegister(int)`、`Enable`、`DisEnable`、`QueryEnable`、`WriteFreq`、`WriteAmp`、`WritePha`、`ReadPha`，但**全部未进入 `UVLDS.exe` 导入表**（`UVLDS.exe` 中同名 `ReadRegister` 属于 `Controller.Service.ControllerService`，为运动卡寄存器接口）。
+3. **无绕过路径**：底层串口字段 `aodConnector` 仅在 `FactoryService::.ctor` 中连接、在 `Dispose` 中断开，零裸写绕过；零引用 `GandH_DLL.dll` 或 Modbus。
+4. **手动设置不走串口**：各界面 `SetAod`（`ucLaserPowerMeasurement`、`ucTcpSet`、`AodCalibrateViewView`）全部调用 `TestBoardSpace.TestBoard::SetAodParam` 走网口→运动卡→MDR68 并口。
+
+### 5.2 G&H 全部模拟量／状态接口核查总表（对照 `C93（GH 上位机 IL 反解）` 249 参数表）
+
+| G&H 暴露的模拟量／状态族 | 参数 ID | `H1 flytest 机台` 是否调用 | 返回值处理方式 |
+| --- | --- | --- | --- |
+| **5 路温度**（`PA1_Temp_1/2`、`PA2_Temp_1/2`、`BRD_Temp`） | `10..14` | **是（唯一被调模拟量）**，`SystemViewModel::ReadAodTemp` 每 2 s 轮询 `ReadTemp()` | ① `Split(',', ':', '\n')` + `Single.TryParse` 要求每槽恰 **2 数**、取 `item[1]/100.0f`、5 槽全齐 `Count==5`；②经 `PushAodData(2, fs)` 赋给 UI 5 个温度框；③单边判上限 `fs[i] > AodAlarmTemp.Value`（`cgt`），超限写 Warn 日志并调 `ExceptionService.Instance.Stop()` 停机（无低温/零值判断）。 |
+| **电压全族**（`VIN_Meas`、`6V/5V/3V3/1V8/1V0`、`PA1/2 Vdd/VG1/VG2/2V5`） | `15..25`、`30..32` | **否（零调用）** | 无消费（注：`Aod.dll::ReadRegister(n)` 虽未调用，但若外部调用仍按 `Split(',', ':', '\n')` 要求 `Count==2` 并剥离索引后返回原值） |
+| **电流全族**（`PA1/2 ID1/ID2_A1/A2`） | `26..29`、`34..37` | **否（零调用）** | 无消费 |
+| **状态与 FPGA ADC**（`PLL_Lock`、`DAC_Reg_Val`、`LED_Status`、`FPGA_SYS_CR1`、`FPGA_ADC_PHASE`、`FPGA_DDS1/2_ADC_VAL`） | `38..40`、`216`、`226`、`229..230` | **否（零调用）** | 无消费 |
+| **硬件模拟调制输入**（G&H 模拟版 0–10 V / 0–5 V） | — | **否（本机为 Digital/MUX NGD 并口版）** | 无消费 |
+
+### 5.3 其余两项被调串口指令返回值处理及干扰项排除
+- **`ReadFreq()`（`freq?\n`）**：`Split(',', ':', '\n')` 要求 **`Count == 4`** → 经 `PushAodData(0, fs1)` 仅作 `AodCalibrateViewView` UI 显示（`FrequencyChannel1`/`FrequencyChannel2`），**无任何报警或停机逻辑**。
+- **`ReadAmp()`（`amp?\n`）**：`Split(',', ':', '\n')` 要求 **`Count == 2`** → 经 `PushAodData(1, fs2)` 仅作 UI 显示（`AmpChannel1`/`AmpChannel2`），**无任何报警或停机逻辑**。
+- **排除“ADC”同名干扰项**：`TestBoard.dll::MotionControlDevice::ParseAdcData`（`AD0~AD3`）→ `UVLDS.exe::TcpSetViewModel::UpdateReceiveDataUI`（`AdcValue0~3`）为**运动控制板卡自身板载 4 路 ADC**（经网口 TCP 状态包回报，仅调试页显示），与 G&H 驱动器无关。
+- **工程推论**：我方 `MDR-21` 为自家调试扩展的 `read <n>` 自有模拟量槽位（`n=20` `V24_SENSE`、`n=21~24` 4 路检波、`n=25~29` 预留）与 `H1 flytest 机台` **完全零冲突**，可供 `W2（接口波）ICD-HOST` 放心定稿。
+
+---
+
+## 6. 修订
 
 | 版本 | 说明 |
 | --- | --- |
 | 0.1 | 2026-12-09（NA）：首版入库——汇总 TRIG/SYNC 跨双边 PC 二进制反查、`/ram/aod_scan.bin` 逐字节 IL 反解、`H1 flytest 机台` 全目录高价值二进制分级清单（S/A/B 三级）及 4 项 `Aod.dll`/`UVLDS.exe` 兼容硬约束警示（供 `W1（SYS 需求波）` 勘正与 `W2（接口波）ICD-HOST` 消费）。 |
 | 0.2 | 2026-12-09（NA）：补充 `ReadAodTemp` `IL_0197..01be`（`cgt` 仅判上限）、`Instance_PushAodData`（仅 UI 显示）对 `0.00 ℃` 安全占位的逐指令核验，以及 `Aod.dll FieldRVA` 精确切分符 `(',', ':', '\n')`（不含空格）；全部 4 项硬约束已获用户批准并落入 `SYS-MDR v0.18`（`MDR-21`/`O5`）及拍板纪要 `v0.10`。 |
+| 0.3 | 2026-12-09（NA）：新增 §5「G&H 全部模拟量接口 × `H1 flytest 机台` 调用与返回值处理穷尽核查」（用户批准加入）——以 `AssemblyRef`/`MemberRef`/IL 穷尽证明机台除 `read 10..14` 外零调用任何 G&H 模拟量，完整记录 `ReadFreq`/`ReadAmp` 返回值仅作 UI 显示、排除 `TestBoard.dll` 板载 `AD0~AD3` 同名干扰项，确认我方 `MDR-21` `n=20~29` 扩展与机台零冲突。 |

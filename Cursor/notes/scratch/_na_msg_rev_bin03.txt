@@ -1,0 +1,8 @@
+NA: field binary reverse-engineering archive bumped v0.2 -> v0.3 (user approved, 2026-12-09): added sec-5 exhaustive audit of all G&H analog/telemetry interfaces vs H1 flytest calls and return-value handling.
+Findings archived:
+- AssemblyRef/MemberRef proof: only UVLDS.exe and UVLDSolod.exe reference Aod.dll, importing strictly 4 methods (.ctor, ReadTemp, ReadFreq, ReadAmp); ReadRegister belongs to ControllerService (motion card); aodConnector has zero raw-write bypass; manual SetAod routes through TestBoard::SetAodParam over Ethernet/MDR68.
+- Exhaustive table over C93 249-param analog/status set: zero calls to all G&H voltages (15..25, 30..32), currents (26..29, 34..37), status/FPGA ADC (38..40, 216, 226, 229..230), or hardware analog modulation; only read 10..14 (ReadTemp) is polled with upper-limit alarm/stop.
+- Return-value handling for ReadFreq (Count==4) and ReadAmp (Count==2) verified UI display-only; TestBoard.dll ParseAdcData (AD0..AD3) ruled out as motion-card onboard ADC.
+- Confirms zero conflict for MDR-21 custom telemetry slots n=20..29.
+BOARD: rev row 0.23 added; carries 6e312d0 push receipt (rides this batch per charter).
+Files: field binary REV (v0.3), BOARD, scratch message.
