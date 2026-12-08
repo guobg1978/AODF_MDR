@@ -1,0 +1,123 @@
+# REV · `H1 flytest 机台` 与 G&H 原厂二进制静态反查纪要（TRIG/SYNC·`/ram/aod_scan.bin`·高价值资产清单）
+
+日期：2026-12-09 · 版本 0.1 · 角色：**NA（NEW-ARCH）** · 关联票：**W1-SYS-01** / **MDR-QA-01**
+勘察数据来源（旧仓只读现场采集包·原件永不入本仓）：
+- G&H 原厂软件四件套：`E:\Project\Laser\AODF\项目\笔记\20261127现场调查\现场收集数据\GHSoftware\Software\`（`BasicDLL_HeaderFile.h`、`GandH_DLL.dll`、`enduser_gui.exe`）＋ `C93（GH 上位机 IL 反解）` 249 参数表
+- `H1 flytest 机台` 软件树：`E:\Project\Laser\AODF\项目\笔记\20261127现场调查\现场收集数据\zhimao\flytest_0713\`（及同源压缩包 `flytest1127.rar`）
+
+> **方法声明**：全部结论来自纯静态二进制解析（PE/ECMA-335 `.NET` 元数据与 IL 字节码解码、ASCII/UTF-16 字符串扫描、PDB 符号检查、SQLite 只读查询与文件头解析），未执行任何外部程序。
+
+---
+
+## 1. MDR68 `TRIG` / `SYNC` 二进制反查结论
+
+**总结论：在 G&H 原厂软件与 `H1 flytest 机台` 全套 PC 侧二进制/配置中，均找不到任何关于 MDR68 硬件并口 `TRIG`、`SYNC`（以及 `BLANK`/`RFB`）的定义、驱动或消费证据。**
+
+### 1.1 G&H 原厂软件四件套（0 命中）
+
+| 文件 | 规模/形态 | 反查要点 | 结论 |
+| --- | --- | --- | --- |
+| `BasicDLL_HeaderFile.h` | 11 KB 头文件 | 导出全部 10 个 `GandH_*` C 接口（参数表读写＋幅度/相位补偿阵上下载） | 零 `TRIG`/`SYNC`/`BLANK`/`LATCH` |
+| `GandH_DLL.dll` | 34 KB C++/CLI | 底层经 Windows `DeviceIoControl` 走 USB MSC（SCSI 透传 `"RF Generator    "`） | 零 `TRIG`/`SYNC`/`BLANK` |
+| `enduser_gui.exe` ＋ `C93（GH 上位机 IL 反解）` | 136 KB .NET WinForms | 文本侧仅 `SOFT`/`FREQ`/`AMP`/`PHA`/`LATCH 1/2/3`/`?`；ID 1~249 参数槽逐条核查 | 0/249 槽命名含 `TRIG`/`SYNC`/`BLANK`/`RFB`/`CHIRP`（仅存在未展开位域的 `FPGA_SYS_CR1/CR2/STA`、`FPGA_REG_0x06/0x07`、`FPGA_REG_0x1E..0x22`，GUI 只解读了 `FPGA_SYS_CR1 & 0xC` 模拟输入开关） |
+
+### 1.2 `H1 flytest 机台` 全套软件与配置（0 条 AOD 并口命中）
+
+- **已覆盖范围**：`Aod.dll/pdb`、`Controller.dll/pdb`、`Tools\correctionTool\Controller.dll`、`ControllerDll.dll`、`ControllerDllCSharp.dll`、`sControllerDll.dll`、`TestBoard.dll/pdb`、`AxisController.dll/pdb`、`Laser.dll/pdb`、`UVLDS.exe`、全部 `Config\*.config`、`GlobalSettings.json`、`lua_error_code.config`；并核实 `flytest1127.rar` 即同一套 `flytest_0713/` 目录树。
+- **排除的 3 处“同名干扰项”（均非 AOD 并口信号）**：
+  1. `sControllerDll.dll` / `ControllerDllCSharp.dll` 的 `GetTriggerPolarity_s` / `SetTriggerPolarity_s` / `triggerSourceIndex` → 伴生 `GetLightTriMode`、`SetCameraDelayValue`、`SetColorTemperature_s`，实为**视觉光源控制器／相机频闪触发**；
+  2. `Laser.dll` / `UVLDS.exe` / `Config\laser.config` 的 `TriggerModel`、`SetTriggerMode`、`EXT TRIG`、`?QMODE` → 实为 **Talon 紫外激光器本体内外触发模式**；
+  3. `UVLDS.exe` 的 `SyncCircleFillParams`、`SyncPwmDutyFromSystemConst`、`EventTrigger` 等 → 实为 C# 软件状态同步与 WPF 界面事件。
+- **架构边界**：MDR68 并口为运动控制卡板载 FPGA/卡内固件 ↔ G&H 驱动器板载 FPGA/MCU 固件的硬件直连总线，两端固件均不在 PC 采集包内。`TRIG`/`SYNC` 的确证仍须归口 `MDR-QA-01`（外协硬件回答）与二访现场抓波。
+
+### 1.3 意外收获：机台双缆 `MCU_STAT_1` 配置实证（已落 `SYS-MDR v0.17` `MDR-42`）
+
+- **出处**：
+  - `flytest_0713\Config\io_all.config`（`<IN>`）：`Bit="24" Name="AOD0_RDY"`、`Bit="25" Name="AOD1_RDY"`
+  - `flytest_0713\Config\base\io_used.config`：`<IO_Module Bit="24" Value="1" Type="IN" IsEnable="true" Name="AOD_CH0" Desc="AOD状态" />` 与 `Bit="25" ... Name="AOD_CH1" Desc="AOD状态"`
+- **推论**：运动控制卡侧将 X/Y 双缆的 `MCU_STAT_1` 分别接入两路独立 GPIO 输入并均启用以判读 AOD 状态。
+- **审慎边界（用户裁定 2026-12-09）**：配置文件中 `Value="1"` 尚不足以作为物理引脚高有效的充分证据（未证实中间硬件链路是否反相），**暂不采纳高有效判断**，极性/采样率/负载仍待 `MDR-QA-01` 与现场实测收口。
+
+---
+
+## 2. `/ram/aod_scan.bin` 字节级格式与流转链路（IL 反解定稿）
+
+依据：`UVLDS.exe` 中 `AodCalibrateViewView::<btnStart_Click>d__28`、`<btnRead_Click>d__30`、`FactoryServiceExpand::<AodScan>d__14`、`<SysParaToFile>d__19`、`<SysParaToFlash>d__18` IL 字节码直读。
+
+### 2.1 用途与流转（非加工点列）
+- `/ram/aod_scan.bin` **不是加工点列**（加工点列为 `.pn0`/`.dat`），而是**运动控制卡执行 `aod_scan()` 后，将其内部“双通道 AOD 频率 × 幅度(PWM) 二维能量扫描校准表（系统参数块）”转储到卡内 RAM 盘的二进制文件**。
+- **生成链路**（`btnStart_Click`）：移轴至标定位（`PosX`/`PosZ`）→ 设置振镜/激光参数（`40000`、`Duty`）→ 调运动卡 Lua `return aod_scan(bandWidth)`（超时 `2,700,000 ms`＝45 min）→ 成功后调 `return syspara2flash()` 写入运动卡 Flash。
+- **读取链路**（`btnRead_Click`）：调运动卡 Lua `return syspara2file("/ram/aod_scan.bin")`（超时 `1000 ms`）→ 经 `FactoryService.FtpFileDownload` 下载至本地 `/Config/aod_scan.bin`（`PublicSet.AOD_SCAN_FILE_PATH`）→ `File.ReadAllBytes` 解析成 `AodModel(Channel, Freuency, Pwm, Energy)` 列表并绘图（`btnShow_Click`）。
+
+### 2.2 逐字节二进制布局（小端）
+
+| 字节偏移 | 长度（字节） | 内容 | 说明 |
+| --- | --- | --- | --- |
+| `0x0000 .. 0x004F` | 80 | 系统参数文件头（`s_offset = 80`） | 上位机直接跳过 |
+| `0x0050 .. 0x0053` | 4 | Channel 0 子段头（`s_offset + 0..3`） | 跳过 4 字节 |
+| `0x0054 .. 0x426B` | 16,920 | **Channel 0（X 轴）8,460 个 `Int16` 能量值（`Energy`）** | `i = 0..8459`，偏移 `80 + 4 + 2*i` |
+| `0x426C .. 0x426F` | 4 | Channel 1 子段头（`s_offset + 16924 + 0..3`） | 步距 `16924 = 4 + 16920`，两段紧邻 |
+| `0x4270 .. 0x8487` | 16,920 | **Channel 1（Y 轴）8,460 个 `Int16` 能量值（`Energy`）** | `i = 0..8459`，偏移 `80 + 16924 + 4 + 2*i` |
+
+- 两通道数据区＋头合计 **`33,928` 字节**（约 33.1 KB）。
+- **网格硬编码常量**：`freq_start = 135.0f` MHz、`freq_interval = 0.5f` MHz、`pwm_start = 40.0f`、`pwm_interval = 1.0f`、内层周期 `60`、`8460 = 141 × 60`：
+  - 外层 **141 个频点**：**`135.0 ~ 205.0 MHz`**（步进 `0.5 MHz`；上位机解析公式为 `135.0f + 0.5f * (float)i / 60.0f`）；
+  - 内层 **60 个档位**：`40 ~ 99`（步进 `1`，`40.0f + 1.0f * (i % 60)`）。
+- **对本项目的参考**：机台控制卡内置 `aod_scan` 扫频域 `135.0 ~ 205.0 MHz` 完全落在我方带内指标 **`130 ~ 210 MHz`** 之内（与 `拍板⑫` 可扩展带内全域标定域一致）。
+
+---
+
+## 3. `H1 flytest 机台` 高价值二进制资产分级清单
+
+全目录共扫出 84 个非第三方自研/工具 EXE/DLL 及 186 个二进制数据/数据库/压缩文件；按对 AODF-MDR 研发（兼容、协议、标定、调试）的工程价值分三级归档：
+
+### S 级：直接关乎契约兼容性与接口防踩坑（W2 接口波／W4 三栈开码波必查）
+
+| # | 资产路径（相对 `flytest_0713\`） | 规模 | 核心内容与工程价值 |
+| --- | --- | --- | --- |
+| S1 | `Aod.dll` ＋ `Aod.pdb` | 9.7 KB / 32 KB | **机台 USB 虚拟串口消费真源**（`ScanlabAodService`）：精确暴露全部发送字面量（`soft on\n`、`soft off\n`、`soft?\n`、`freq?\n`、`amp?\n`、`pha?\n`、`read {0}\n`、`freq{0},{1}`、`amp{0},{1}`、`pha{0}`）、正则数值抽取（`AodServiceExpand.ToFloat`）与严格回包个数校验（`ReadTemp` 每次须 2 数且 10..14 共 5 槽、`ReadFreq` 须 4 数、`ReadAmp` 须 2 数）。详见 §4 重大发现。 |
+| S2 | `UVLDS.exe` ＋ `UpdateEx.zip`（内含 `UVLDS.pdb` 等全套 PDB）＋ `UVLDSolod.exe` | 15.0 MB / 11.8 MB（PDB 5.3 MB）/ 14.9 MB | **机台主程序＋完整符号库**。可静默反解全部业务逻辑：`ReadAodTemp`（唯一调用 `Aod.dll` 的入口，每 2 s 轮询 `ReadTemp`/`ReadFreq`/`ReadAmp` 且超温调 `ExceptionService.Stop()`）、`AodCalibrateViewView`（`aod_scan` / `aod_verify` / 功率验证流程）、`GalFrameGroupBuilder::AppendAodCircleOnlyFile`（`.pn0` 编码器）、`FactoryServiceExpand`（全部运动卡 Lua 接口字典）。注：`UpdateEx.zip` 内含 2026-07-20~23 构建版（含 `UVLDS.pdb`），外层盘面为 2026-07 稍新补丁版；`UVLDSolod.exe` 可做版本演进 diff。 |
+| S3 | `TestBoard.dll` ＋ `TestBoard.pdb` | 95 KB / 210 KB | **新版运动控制板 TCP 协议驱动**。核心方法：`PlcRegCtrl::GenAodDataCore` 直接将 `frequency & 0xFFFFF`（20 bit FTW）与 `amplitude & 0x3FFF`（14 bit ACW）打包成 8 字节寄存器帧；`MotionControlDevice::ParseAODParam` 仅解包 `StatusCmdCount`、`IsAodMode`、`Amplitude`（14 bit）、`Frequency`（20 bit）——再次印证运动卡新协议面亦无相位/Chirp/TRIG/SYNC 控制位。 |
+| S4 | `Config\AODCallProcessFile\*.pn0` / `.pn1` / `.pn2` / `.pn3`（10 份） | 8 KB ~ 131 KB | **实机 AOD 加工指令流二进制样本**（由 `CreateAodCircleFile` 生成）。结构为小端 32 bit 字流（首字为字数，后接高字节 opcode＋24 bit payload）：`0xB0`＝AOD_X FTW（如 `0x02B851`＝178257≈170 MHz）、`0xB1`＝AOD_X ACW（如 `0x003FFF`＝16383 满幅）、`0xB2`＝AOD_Y FTW、`0xB3`＝AOD_Y ACW、`0xB4`/`0xB5`/`0xB6` 为控制/参数字、`0x30`/`0x31`/`0x32` 为周期轨迹流。可作 `W5（TC 测试波）` / `W6（上板验证波）` 真实激励样本参考。 |
+
+### A 级：现场运行实证、运动卡 Lua 词表与标定台架参考
+
+| # | 资产路径（相对 `flytest_0713\`） | 规模 | 核心内容与工程价值 |
+| --- | --- | --- | --- |
+| A1 | `Config\uv.1.1.db`（SQLite） | 6.1 MB（22 表） | **2025-07 至 2026-12 实机运行数据库**：含 50,000+ 条系统日志（其中 2,417 条 AOD 相关日志：`return aod_onoff(0)`、`[AOD] X/Y 成功/失败`、`停止Aod矫正`）、356 条功率实测（`tb_PowerMeasure_Record`）、206 条生产统计（`tb_Production_Record*`）与 32 项配置字典（`tb_dictionary`）。可用于核对现场真实工况频次与异常模式。 |
+| A2 | `Controller.dll` ＋ `Tools\correctionTool\Controller.dll` | 30 KB / 26 KB | **运动控制卡通信与 Lua 指令集封装**：暴露全部卡端 Lua 入口（`aod_scan`、`aod_verify`、`aod_onoff`、`read_aod_status`、`acw`、`ftw`、`syspara2file`、`syspara2flash`、`laser_pwm_set`、`gal_table_load` 等）及 `CMD_READ/WRITE_SINGLE/BLOCK` 寄存器协议。 |
+| A3 | `PowerMeter.dll` ＋ `PowerMonitor.dll` ＋ `TLPM_64.dll` | 5.6 KB / 6.7 KB / 745 KB | **机台功率标定外设驱动**（Thorlabs TLPM USB 功率计封装＋模拟实现 `SimPowerMeterService`＋在线功率监视串口）。可供我方 `H5 headless` 自动扫频标定台架（`MDR-61`）参考接口抽象。 |
+
+### B 级：非 AOD 核心（仅作系统边界与排错留底）
+
+| # | 资产路径 | 规模 | 角色定位 |
+| --- | --- | --- | --- |
+| B1 | `Tools\correctionTool\{CorrectionTool.exe, CorrectionTool.dll, Connector.exe, Table_0725_F.bin, Table_0725_DF.bin}` | 16 KB ~ 692 KB | 振镜／2D 场畸变离线校准工具与 `DD  ` 魔数头 692 KB 校准表（调用 MATLAB `table_surf`/`interp`）。 |
+| B2 | `Config\*.gcl` / `*.gcl2` / `*.tcl` / `*.rcl`、`Config\*.dat`、`output\*.dat` | 262 KB ~ 340 MB | 振镜/2D 平台校正表（固定 1,310,720/1,310,740 B）及大图幅振镜打孔轨迹数据（非 AOD 串口/驱动器消费）。 |
+| B3 | `Laser.dll`、`sControllerDll.dll` / `ControllerDllCSharp.dll` / `Light.dll`、`AxisController.dll`、`Plc.dll`、`Coiler.dll`、`AldxLib.dll`、`Config\DXFViewer.exe` | 7 KB ~ 8.7 MB | 紫外激光器串口控制、视觉光源控制器、伺服轴/PLC/收放卷/DXF 预览——与 AOD 驱动器解耦。 |
+
+---
+
+## 4. 本次反查暴露的重大待裁定风险（建议下轮勘正 `MDR-21`／`拍板⑩`）
+
+反解 `Aod.dll::ScanlabAodService` 与 `UVLDS.exe::SystemViewModel::ReadAodTemp` 发现 **4 项直接影响 `H1 flytest 机台` 兼容性的硬代码约束**（目前本纪要仅客观登记，**未擅改 `SYS-MDR` 契约**，待用户审阅拍板）：
+
+1. **【高危】`read 10..14` 槽位与当前 `MDR-21`（`拍板⑩`）倒置，且无效值/超温会触发机台停机**：
+   - `Aod.dll::ReadTemp` 固定循环发送 `read 10\n`、`read 11\n`、`read 12\n`、`read 13\n`、`read 14\n` 共 5 槽；
+   - `UVLDS.exe::ReadAodTemp` 按序映射到：`[0]=read 10 → PA1 Temp 1`、`[1]=read 11 → PA1 Temp 2`、`[2]=read 12 → PA2 Temp 1`、`[3]=read 13 → PA2 Temp 2`、**`[4]=read 14 → Board Temp`（板温）**——与 `C93（GH 上位机 IL 反解）` 249 参数表完全一致（我方 `拍板⑩` 现写 `n=10`＝板温、`n=11~14`＝无效值，实为槽位倒置）；
+   - **解析器强约束**：每槽回包须用正则抽到 **恰好 2 个数字**（索引＋原值，取 `item[1] / 100.0f`），且 5 槽凑齐 `Count == 5` 才算成功，否则每 2 秒抛 `'Aod温度数据解析异常:'`；更关键的是，任一槽温度超过 `AodAlarmTemp` 会**直接调用 `ExceptionService.Instance.Stop()` 停机**——因此 `read 10..13`（我板无内嵌 PA 温度传感器）绝不能回非数字 token 或大数哨兵（如 `0x7FFF`＝327.67 ℃），建议回安全占位数值（如 `0` → `0.00 ℃`）且把真实板温放到 **`read 14`**！
+2. **【中危】`freq?` / `amp?` 强校验回包数字个数**：
+   - `Aod.dll::ReadFreq` 抽取回包全部浮点数后强制要求 **`Count == 4`**（对应两通道 Shadow＋Output 共 4 个频率值）；
+   - `Aod.dll::ReadAmp` 强制要求 **`Count == 2`**（对应两通道共 2 个幅度值）。`W2（接口波）ICD-HOST` 文本响应格式须严格满足此数字个数约束（不含多余数字）。
+3. **【中危】`WriteFreq` / `WriteAmp` 发出无空格命令格式**：
+   - `Aod.dll::WriteFreq` 拼出的字面量为 `'freq{0},{1}'`（无空格），`WriteAmp` 为 `'amp{0},{1}'`（无空格），而 `ReadRegister`/`ReadTemp` 为 `'read {0}\n'`（带空格）。我方文本解析器在 `W2（接口波）ICD-HOST` 契约中应对命令词与参数间**允许 0 个或多个空格**（同时兼容 `freq 1,140` 与 `freq1,140`）。
+4. **【正向印证】`UVLDS.exe` 全程序零调用 `WritePha`/`ReadPha`**：
+   - 整个 15 MB `UVLDS.exe` 对 `ScanlabAodService` 的唯一调用点是 `ReadAodTemp`（仅调 `ReadTemp`/`ReadFreq`/`ReadAmp`），彻底静默印证 `拍板⑩` 裁撤 `pha`/`pha?` 在机台生产与日常监控路径均零影响（顺带实质关闭开口表 `O5` 关于 `pha` 的 IL 反解条件）。
+
+---
+
+## 5. 修订
+
+| 版本 | 说明 |
+| --- | --- |
+| 0.1 | 2026-12-09（NA）：首版入库——汇总 TRIG/SYNC 跨双边 PC 二进制反查、`/ram/aod_scan.bin` 逐字节 IL 反解、`H1 flytest 机台` 全目录高价值二进制分级清单（S/A/B 三级）及 4 项 `Aod.dll`/`UVLDS.exe` 兼容硬约束警示（供 `W1（SYS 需求波）` 勘正与 `W2（接口波）ICD-HOST` 消费）。 |

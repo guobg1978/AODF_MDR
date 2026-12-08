@@ -1,0 +1,8 @@
+NA: field binary reverse-engineering archive landed (user request, 2026-12-09): archived static forensic findings for G&H software suite and H1 flytest binaries into Cursor/reviews/70-现场勘察/2026-12-09_REV_NEW-ARCH-flytest与GH二进制反查-TRIG_SYNC与aod_scan与高价值资产清单_v0.1.md.
+Contents:
+1. TRIG/SYNC cross-ecosystem binary audit (zero hits in G&H BasicDLL/GandH_DLL/enduser_gui 249-param table and H1 flytest EXEs/DLLs/PDBs/configs; 3 false-positive groups ruled out; architecture boundary; AOD0_RDY/AOD1_RDY pointer to SYS-MDR v0.17 MDR-42).
+2. Exact byte-level layout and flow of /ram/aod_scan.bin from UVLDS.exe IL (syspara2file -> FTP to /Config/aod_scan.bin; 80 B header + 2 channels x (4 B header + 8460 Int16 Energy) = 33928 B; 141 freq points 135.0-205.0 MHz x 60 PWM steps 40-99).
+3. S/A/B-tier inventory of valuable H1 flytest binaries (Aod.dll, UVLDS.exe + UpdateEx.zip/UVLDS.pdb, TestBoard.dll 20-bit FTW/14-bit ACW packing, Config/AODCallProcessFile/*.pn0 0xB0-0xB6 opcodes, Config/uv.1.1.db 50k+ real logs, Controller.dll Lua API, PowerMeter/PowerMonitor.dll, Tools/correctionTool).
+4. Critical compatibility alert flagged for user ruling (not yet mutating SYS-MDR): UVLDS.exe::ReadAodTemp + Aod.dll::ReadTemp poll read 10..14 with read 14 = Board Temp and read 10..13 = PA1/PA2 temps (inverted vs current MDR-21 ruling-10 n=10 board temp), require exact float counts (2 per read, 5 total, 4 for freq?, 2 for amp?), call ExceptionService.Stop() on over-temp, emit spaceless freq{0},{1}/amp{0},{1}, and confirm zero pha/pha? calls across UVLDS.exe.
+BOARD: rev row 0.21 added; carries 5c5c8fc push receipt (rides this batch per charter).
+Files: REV v0.1, BOARD, scratch message.
