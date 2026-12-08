@@ -1,0 +1,5 @@
+NA: W1-SYS-01 round - correction landed (user correction, 2026-12-08): the 4-channel RF detection return ports on the V20 driver box have been changed from MMCX to SMB connectors (Sub-Miniature version B, push-on locking coaxial), because MMCX connection stability was assessed as insufficient. V20 board connector selection change (board-level truth lives in the hw/PCBA working tree, per repo convention).
+Master bumped v0.14 -> v0.15. Change points (5 active-face locations; revision-history rows keep MMCX verbatim per append-only discipline): MDR-04 row item-5 (interface set, with change-reason note), MDR-05 row (VSWR return chain description), SYS-11 row v0.14 reading note (VSWR leg), sec-9 MECH-05 alternative-read (interface set), open-item table O13 (return cable spec annotated). Requirement semantics unchanged (84 rows / 88 IDs).
+Memo bumped v0.7 -> v0.8 (ruling-14 paragraph annotated; rev row 0.8).
+BOARD: W1-SYS-01 status -> v0.15; receipt carries v0.15 summary + 5c0273d push receipt (rides this batch per charter); board rev row 0.18.
+Files: SYS master (v0.15), ruling memo (v0.8), BOARD, scratch message.
