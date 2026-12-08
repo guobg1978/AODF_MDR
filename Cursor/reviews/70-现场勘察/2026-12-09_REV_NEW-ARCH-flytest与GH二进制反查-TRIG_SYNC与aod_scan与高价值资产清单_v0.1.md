@@ -98,21 +98,23 @@
 
 ---
 
-## 4. 本次反查暴露的重大待裁定风险（建议下轮勘正 `MDR-21`／`拍板⑩`）
+## 4. 本次反查暴露的硬代码兼容约束（2026-12-09 用户已批准并落入 `SYS-MDR v0.18`）
 
-反解 `Aod.dll::ScanlabAodService` 与 `UVLDS.exe::SystemViewModel::ReadAodTemp` 发现 **4 项直接影响 `H1 flytest 机台` 兼容性的硬代码约束**（目前本纪要仅客观登记，**未擅改 `SYS-MDR` 契约**，待用户审阅拍板）：
+反解 `Aod.dll::ScanlabAodService` 与 `UVLDS.exe::SystemViewModel::ReadAodTemp` 发现 **4 项直接影响 `H1 flytest 机台` 兼容性的硬代码约束**（经用户批准且二次核验 `0.00 ℃` 安全性后，已于 `SYS-MDR v0.18` 落条 `MDR-21` 与 `O5`）：
 
-1. **【高危】`read 10..14` 槽位与当前 `MDR-21`（`拍板⑩`）倒置，且无效值/超温会触发机台停机**：
-   - `Aod.dll::ReadTemp` 固定循环发送 `read 10\n`、`read 11\n`、`read 12\n`、`read 13\n`、`read 14\n` 共 5 槽；
-   - `UVLDS.exe::ReadAodTemp` 按序映射到：`[0]=read 10 → PA1 Temp 1`、`[1]=read 11 → PA1 Temp 2`、`[2]=read 12 → PA2 Temp 1`、`[3]=read 13 → PA2 Temp 2`、**`[4]=read 14 → Board Temp`（板温）**——与 `C93（GH 上位机 IL 反解）` 249 参数表完全一致（我方 `拍板⑩` 现写 `n=10`＝板温、`n=11~14`＝无效值，实为槽位倒置）；
-   - **解析器强约束**：每槽回包须用正则抽到 **恰好 2 个数字**（索引＋原值，取 `item[1] / 100.0f`），且 5 槽凑齐 `Count == 5` 才算成功，否则每 2 秒抛 `'Aod温度数据解析异常:'`；更关键的是，任一槽温度超过 `AodAlarmTemp` 会**直接调用 `ExceptionService.Instance.Stop()` 停机**——因此 `read 10..13`（我板无内嵌 PA 温度传感器）绝不能回非数字 token 或大数哨兵（如 `0x7FFF`＝327.67 ℃），建议回安全占位数值（如 `0` → `0.00 ℃`）且把真实板温放到 **`read 14`**！
-2. **【中危】`freq?` / `amp?` 强校验回包数字个数**：
-   - `Aod.dll::ReadFreq` 抽取回包全部浮点数后强制要求 **`Count == 4`**（对应两通道 Shadow＋Output 共 4 个频率值）；
-   - `Aod.dll::ReadAmp` 强制要求 **`Count == 2`**（对应两通道共 2 个幅度值）。`W2（接口波）ICD-HOST` 文本响应格式须严格满足此数字个数约束（不含多余数字）。
-3. **【中危】`WriteFreq` / `WriteAmp` 发出无空格命令格式**：
-   - `Aod.dll::WriteFreq` 拼出的字面量为 `'freq{0},{1}'`（无空格），`WriteAmp` 为 `'amp{0},{1}'`（无空格），而 `ReadRegister`/`ReadTemp` 为 `'read {0}\n'`（带空格）。我方文本解析器在 `W2（接口波）ICD-HOST` 契约中应对命令词与参数间**允许 0 个或多个空格**（同时兼容 `freq 1,140` 与 `freq1,140`）。
-4. **【正向印证】`UVLDS.exe` 全程序零调用 `WritePha`/`ReadPha`**：
-   - 整个 15 MB `UVLDS.exe` 对 `ScanlabAodService` 的唯一调用点是 `ReadAodTemp`（仅调 `ReadTemp`/`ReadFreq`/`ReadAmp`），彻底静默印证 `拍板⑩` 裁撤 `pha`/`pha?` 在机台生产与日常监控路径均零影响（顺带实质关闭开口表 `O5` 关于 `pha` 的 IL 反解条件）。
+1. **【高危·已勘正】`read 10..14` 槽位勘正与 `0.00 ℃` 安全占位二次核验**：
+   - `Aod.dll::ReadTemp` 固定循环发送 `read 10\n`～`read 14\n` 共 5 槽；`UVLDS.exe::ReadAodTemp` 按序映射：`[0]=read 10 → PA1 Temp 1`、`[1]=read 11 → PA1 Temp 2`、`[2]=read 12 → PA2 Temp 1`、`[3]=read 13 → PA2 Temp 2`、**`[4]=read 14 → Board Temp`（板温）**（与 `C93（GH 上位机 IL 反解）` 249 参数表完全一致）；
+   - **解析器切分符与个数强校验（`Aod.dll FieldRVA` 实读）**：`ScanlabAodService::Read` 先执行 `String.Split(new char[] { ',', ':', '\n' }, RemoveEmptyEntries)`（**不含空格！**），再逐段 `Single.TryParse`；`ReadTemp` 强制每槽 `Count == 2`（槽号＋原值，取 `item[1] / 100.0f`）且 5 槽凑齐 `Count == 5`，否则每 2 秒抛 `'Aod温度数据解析异常:'`；
+   - **`0`（`0.00 ℃`）安全占位逐指令核验**：
+     - 报警判断（`ReadAodTemp` `IL_0197..01be`）：仅执行单边比较 **`fs[i] > AodAlarmTemp.Value`**（IL 指令 `cgt`，超限则调 `ExceptionService.Instance.Stop()` 停机），**无任何低温下限、零值或负值报警分支**；
+     - UI 订阅端（`AodCalibrateViewView::Instance_PushAodData`）：仅将 `fs[0..4]` 原样赋值到 ViewModel 属性（`Tem1_Channel1` / `Tem2_Channel1` / `Tem1_Channel2` / `Tem2_Channel2` / `BoardTem`）供界面展示，无任何逻辑判断。
+     - 结论：`read 10..13` 回 **`0`（`0.00 ℃`）** 在 `UVLDS.exe` 中 100% 安全，同时规避非数字解析报错与大数哨兵（如 `0x7FFF`＝327.67 ℃）误触发停机；真实板温落 **`read 14`**。
+2. **【中危·已落条】`freq?` / `amp?` 强校验回包数字个数与分隔符**：
+   - `Aod.dll::ReadFreq` 经 `Split(',', ':', '\n')` 后强制 **`Count == 4`**（两通道 Shadow＋Output 共 4 个频率值）；`ReadAmp` 强制 **`Count == 2`**（两通道幅度值）；`W2（接口波）ICD-HOST` 响应字面须确保数字由 `,`、`:` 或 `\n` 隔开且不含多余数字。
+3. **【中危·已落条】`WriteFreq` / `WriteAmp` 发出无空格命令格式**：
+   - `Aod.dll::WriteFreq` 拼出 `'freq{0},{1}'`（无空格），`WriteAmp` 拼出 `'amp{0},{1}'`（无空格），`ReadRegister`/`ReadTemp` 带空格 `'read {0}\n'`。我方解析器应对命令词与首参数间容忍 `0..N` 个空格。
+4. **【正向实证·已闭环】`UVLDS.exe` 全程序零调用 `WritePha`/`ReadPha`**：
+   - 整个 15 MB `UVLDS.exe` 对 `ScanlabAodService` 的唯一调用点为 `ReadAodTemp`（仅调 `ReadTemp`/`ReadFreq`/`ReadAmp`），实证闭环 `拍板⑩` 裁撤 `pha`/`pha?` 对机台零影响。
 
 ---
 
@@ -121,3 +123,4 @@
 | 版本 | 说明 |
 | --- | --- |
 | 0.1 | 2026-12-09（NA）：首版入库——汇总 TRIG/SYNC 跨双边 PC 二进制反查、`/ram/aod_scan.bin` 逐字节 IL 反解、`H1 flytest 机台` 全目录高价值二进制分级清单（S/A/B 三级）及 4 项 `Aod.dll`/`UVLDS.exe` 兼容硬约束警示（供 `W1（SYS 需求波）` 勘正与 `W2（接口波）ICD-HOST` 消费）。 |
+| 0.2 | 2026-12-09（NA）：补充 `ReadAodTemp` `IL_0197..01be`（`cgt` 仅判上限）、`Instance_PushAodData`（仅 UI 显示）对 `0.00 ℃` 安全占位的逐指令核验，以及 `Aod.dll FieldRVA` 精确切分符 `(',', ':', '\n')`（不含空格）；全部 4 项硬约束已获用户批准并落入 `SYS-MDR v0.18`（`MDR-21`/`O5`）及拍板纪要 `v0.10`。 |
