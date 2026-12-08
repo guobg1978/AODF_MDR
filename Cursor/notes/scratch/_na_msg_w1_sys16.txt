@@ -1,0 +1,5 @@
+NA: W1-SYS-01 round - correction landed (user correction, 2026-12-08): the 4-channel RF detection return connectors on the V20 driver box are SMA (SubMiniature version A, threaded locking coaxial), correcting v0.15's SMB entry (reason for replacing original MMCX unchanged: MMCX connection stability assessed as insufficient). Added foolproofing note: with 2x RF excitation SMA outputs + 4x RF detection return SMA inputs = 6 identical SMA ports on the box edge (losing MMCX physical keying), enclosure silkscreen + harness color-ring/label keying is required (MDR-04 item 5, MECH-05, O13).
+Master bumped v0.15 -> v0.16 (5 active-face locations updated; v0.15 history row preserved per append-only discipline; 84 rows / 88 IDs unchanged).
+Memo bumped v0.8 -> v0.9 (ruling-14 paragraph corrected + rev row 0.9).
+BOARD: W1-SYS-01 status -> v0.16; receipt carries v0.16 summary + 05a32ea push receipt (rides this batch per charter); rev row 0.19.
+Files: SYS master (v0.16), ruling memo (v0.9), BOARD, scratch message.
