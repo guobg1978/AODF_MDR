@@ -1,0 +1,7 @@
+NA: W1-SYS-01 round - MDR-42 source & inference note landed (user directive, 2026-12-09): recorded H1 flytest machine-side GPIO config evidence in MDR-42 remark column while leaving MDR-41 untouched as instructed.
+Source: flytest_0713/Config/io_all.config (<IN> Bit 24 = AOD0_RDY, Bit 25 = AOD1_RDY) and Config/base/io_used.config (Bit 24 = AOD_CH0, Bit 25 = AOD_CH1, both Type="IN", IsEnable="true", Desc="AOD状态").
+Inference: the customer motion controller card routes X/Y dual-cable MCU_STAT_1 to two independent GPIO input bits and enables both to read AOD status.
+Polarity caution: XML attribute Value="1" alone is insufficient evidence for physical pin active-high polarity (not adopted); electrical polarity, sampling rate, and loading remain pending MDR-QA-01 and field measurement.
+Master bumped v0.16 -> v0.17 (placeholder status & 84 rows / 88 IDs unchanged; MDR-41 unchanged).
+BOARD: W1-SYS-01 status -> v0.17; receipt carries v0.17 summary + 21cf095 push receipt (rides this batch per charter); rev row 0.20.
+Files: SYS master (v0.17), BOARD, scratch message.
