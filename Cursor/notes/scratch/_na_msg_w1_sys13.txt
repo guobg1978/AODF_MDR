@@ -1,0 +1,10 @@
+NA: W1-SYS-01 round - inline symbol annotation sweep + standing rule (user directive, 2026-12-08: H1/H2/H3/H4/H5 and similar shorthand symbols must carry inline plain names everywhere so the reader does not have to memorize code mappings). Zero requirement semantics changed.
+Changes:
+1. SYS-MDR master (v0.12 -> v0.13):
+   - Added "符号速查（随文标注制·v0.13 用户裁定）" quick-reference legend at header covering host form factors (H1 flytest 机台 / H2 CLI / H3 调试上位机 / H4 RS485 总线宿主[已裁撤] / H5 headless), waterfall waves/gates (W0-W6, G1), source/survey codes (S1-S5, C92-C97), and board/process shorthands (A3 功放模块, F=00/01, BR-7, D-2, A4.16, M01-M06).
+   - Swept body sec-0 through sec-10: all 69 H1-H5 occurrences annotated inline (automated check: 0 bare H1-H5 remaining); bare S1-S5, C92-C97, A3, O5, F=00/01, BR-7, D-2, and bare wave codes annotated inline.
+   - Added sec-11 rule 7 "工程符号随文标注制（硬·v0.13 用户裁定）"; added sec-12 rev row 0.13.
+2. Repo-wide alwaysApply rule (.cursor/rules/writing-clarity.mdc): codified the inline symbol annotation rule in both MUST and FORBIDDEN lists (plus updated DSA example PE4312 -> HMC1119 on V20) so all roles and future documents/replies follow it automatically.
+3. Ruling memo (v0.5 -> v0.6): annotated bare H1/H2/H3/H4/H5/W4/G1 in sec-1 table (automated check: 0 bare H1-H5 remaining); added rev row 0.6.
+4. BOARD: W1-SYS-01 status -> v0.13; receipt carries v0.13 summary + fc80250 push receipt (rides this batch per charter); added rev row 0.16.
+Files: SYS master (v0.13), writing-clarity.mdc, ruling memo (v0.6), BOARD, scratch message.
