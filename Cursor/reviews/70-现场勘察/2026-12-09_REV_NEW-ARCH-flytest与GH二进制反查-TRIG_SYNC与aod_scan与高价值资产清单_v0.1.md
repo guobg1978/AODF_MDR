@@ -1,6 +1,6 @@
 # REV · `H1 flytest 机台` 与 G&H 原厂二进制静态反查纪要（TRIG/SYNC·`/ram/aod_scan.bin`·高价值资产清单）
 
-日期：2026-12-09 · 版本 0.1 · 角色：**NA（NEW-ARCH）** · 关联票：**W1-SYS-01** / **MDR-QA-01**
+日期：2026-12-09 · 版本 0.4（文首主号随 v0.4 同步——v0.2/v0.3 仅登记修订表） · 角色：**NA（NEW-ARCH）** · 关联票：**W1-SYS-01** / **MDR-QA-01** / **W2-ARCH-01**
 勘察数据来源（旧仓只读现场采集包·原件永不入本仓）：
 - G&H 原厂软件四件套：`E:\Project\Laser\AODF\项目\笔记\20261127现场调查\现场收集数据\GHSoftware\Software\`（`BasicDLL_HeaderFile.h`、`GandH_DLL.dll`、`enduser_gui.exe`）＋ `C93（GH 上位机 IL 反解）` 249 参数表
 - `H1 flytest 机台` 软件树：`E:\Project\Laser\AODF\项目\笔记\20261127现场调查\现场收集数据\zhimao\flytest_0713\`（及同源压缩包 `flytest1127.rar`）
@@ -151,10 +151,80 @@
 
 ---
 
-## 6. 修订
+## 6. `H1 flytest 机台` 功率/频率限幅与标定配合反查（v0.4 追加·`UVLDS.exe` 静态反解＋标定数据件直读）
+
+触发＝正本 v0.22 增补 MDR-55（可配置功率上限与边界分层模型·拍板⑮）的对标依据（用户指令 2026-12-09）。方法＝纯静态解析（PE＋ECMA-335 元数据＋IL 字节码·`python -I`·未执行任何外部程序）；数据件＝`flytest_0713\Config\AodCali.csv` 及历次标定表、`GlobalSettings.json`、`CalibrationMeasure\AOD\`。源文件锚（PDB 路径串）＝`…\UVLDS\Model\AODPowerControl.cs`（`AodController`）与 `…\View\Calibrate\AodCalibrateViewView.xaml.cs`。本节「标定」一律指**机台域 AOD 幅度标定**（正本 MDR-60「机台域＝AodCali 幅度-频率标定·机台所有权」）——非驱动器域补偿阵特征化；flytest 另有振镜/九点/2D/CCD/焦点校正与 AOD 无关，运动卡 `aod_scan` 能量表见 §2 与 §6.6。
+
+### 6.1 总结论
+
+1. flytest **没有独立的功率/频率限值配置**：其「配置上下限」即标定表本身——标定扫过的频率×幅度域就是可用域；设计上下限仅为硬编码常量。
+2. 越界一律**静默钳位**（无拒绝、无告警）：功率低于可达下限→输出表的最小幅度；高于可达上限→输出最大幅度；频率落在标定域外→取最近边缘频点的表。
+3. 限幅**只在 PC 编译期**执行；运动卡只收 `ftw`／`acw` Lua 命令或回放已编译的 ACW，不做二次限幅；驱动器侧限值功能 flytest 零消费。
+
+### 6.2 边界来源
+
+| 层 | 频率 | 功率/幅度 | 出处 |
+| --- | --- | --- | --- |
+| 设计层（硬编码） | 中心 170 MHz；偏移＝位移×140 MHz/mm（`CirclePathCalculator.Aod_Trans`＝1/140）；`AodMmToRaw` 转频率字无钳位 | 幅度 % ×163.83 → 14 bit ACW（0–100%）；非标定图形路径用固定幅度字 `LaserDrillDemo.AOD_Altitude`＝163.83×80 | `GalFrameGroupBuilder::AodMmToRaw`(MD5390)、`CirclePathCalculator`、`AodController` |
+| 配置层（操作员可设） | 标定扫描范围 `TcpSetViewModel.StepFrequency{min,max,step}`（代码缺省 150–190 MHz/1 MHz）；小圆阈值 `GlobalSettings.AodCircleThresholdUm`（缺省 150 µm） | 标定幅度扫描范围 `StepAmp{min,max,step}`（缺省 30–100%/1%） | `TcpSetViewModel::.ctor`(MD4027)、`SystemConst::.cctor`(MD6449) |
+| 运行期值 | 孔半径换算的 FTW20 | 配方功率（单位 W） | `GalFrameGroupBuilder::AppendAodPoint`(MD5300) |
+
+### 6.3 运行期算法（现役 `AodAlgorithm.XY1to1`＝枚举值 4·`SystemConst.aodAlgorithm` 缺省）
+
+`AodController::CalculateAmplitude_All`(MD4827) 按算法七选一分派；现役 `CalculateAmplitude_XY1to1`(MD4802)：
+
+1. `FindNearestFrequencyPoints`(MD4812)：离某标定频点 ≤0.5 MHz → 直接取该频点表（现表步距 1 MHz·等价最近邻不插值）；二分定位落在表域外（index ≤0 或 ≥Count）→ 取 `Keys[0]`／`Keys[Count−1]`（**边缘钳位**）；域内两频点间→`InterpolatePoints`(MD4813) 线性插值。
+2. 公共幅度窗＝`Max(两轴首点 Amp)`～`Min(两轴末点 Amp)`（现表 30–100%）。
+3. 级联模型 `P(a)＝P_X(a)·P_Y(a)／P_Y(170 MHz,100%)`（`GetPowerAtAmplitude`(MD4810) 逐段线性）→ 该频率可达功率域 `[Plo,Phi]`（170 MHz 处按现表约 0.37–10.6 W）。
+4. 请求 ≤Plo → 返回最小幅度；≥Phi → 返回最大幅度（**静默钳位**·请求低于下限反而得最小幅度 30%）；域内二分 30 次；X≡Y 同幅；`Round(amp×163.83)` → ACW。
+5. 查表失败（无该轴数据／无表／PWM 占空比不匹配→`FilterByPwmDuty`(MD4814) 返回空）→ (0,0) → 该点 ACW=0 消隐。
+
+其它分支：`Origin`(MD4794)＝效率因子法（Y 取满幅·X 按目标功率÷Y 效率因子反查·`GetEfficiencyFactor`(MD4808)＝P_max(f)／P_max(170)）；`XY1to1_0_100`(MD4828)＝百分比直通。
+
+### 6.4 标定流程与表的派生量
+
+- **标定身份**＝机台域 AOD 幅度标定：测量链＝驱动器＋A3 功放＋声光晶体＋光路→机台功率计（功率测量位）；归机台所有；对应 GH 原器上亦须重做（换驱动器/换晶体/换机台即失准）。
+- 流程（`AodCalibrateViewView::<btnAodStart_Click>d__37::MoveNext`(MD7304)）：AOD 复位（双轴 170 MHz/幅度 0）→轴移至功率测量位→PWM 预设（内控/外控）→`SampAndFit` 采样建拟合表（`AodFit*.csv`·SourceData/Power 两列）→逐轴（`AOD_Param`：X=0／Y=1）：**另一轴（`1−param`）固定 170 MHz/幅度 100%**，按 `freqMin..freqMax/step1` × `ampMin..ampMax/step2` 网格 `TestAndRecordData`（置本轴 (f,a)→延时→功率计 `Measure`）逐点测功率→`SaveToCsv` 写 `Config\AodCali.csv`（单表覆盖）→`SaveAodTablesAndMapping`（历史表带日期另存＋`PwmAodMapping.csv` 记 PWM 频率/占空比↔表）→`AodController.LoadCsv`(MD4790) **即时重载生效**。
+- 派生量（`LoadCsv` 内）：`BaseAmp`＝全表最大幅度（否则 100）；`_x/_yBasePower170_100`＝170 MHz·`BaseAmp` 处功率（归一化基准·`GetBasePower`(MD4792)）；`MaxPower`＝全表最大功率（`RecalcMaxPower`(MD4788)·现表 10.929 W）。
+- 占空比维度：表带 `PwmDuty` 标签，运行期按当前激光 PWM 占空比筛子集（`SyncPwmDutyFromSystemConst`(MD4787)·`SetPwmDuty`(MD4786)）；占空比无匹配→空表→ACW=0。
+- 「全频段等功率计算」（`btnCalcCommonPower_Click`(MD996)）：输入孔半径范围→`MmToFreqMHz` 换算频率范围→`GetCommonMaxPower`(MD4823) 取网格上 `GetMaxPowerAtFreq`(MD4817) 的最小值＝该频带处处可达的「最大等同功率」——**仅提示显示·不落盘不强制**。
+- 功率验证（`<btnPowerVerify_Click>d__58`(MD7316)）：按 `StepFrequency` 范围逐频点、目标功率 ≤共同最大功率逐点比对目标/实测并记录（`PowerVerifyResult`·`AOD_POWER_VERIFY_RESULTS_PATH`）；查表无数据的目标跳过。
+- 配方编辑框「输入功率 > MaxPower」判断（`ucRecipe::IconTextBox_PreviewKeyUp`(MD775)）编译后两分支汇合——**死代码·不拦截**。
+
+### 6.5 标定域演变（数据件实测）
+
+| 表 | 频率域（步距） | 幅度域（步距） | 表最大功率 | 备注 |
+| --- | --- | --- | --- | --- |
+| AodCali_20260530 | 155–185 MHz（1 MHz） | 15–100%（1%） | 7.61 W | 旧格式·Y 轴幅度仅 2 点（表不完整） |
+| AodCali_20260721 | 150–190 MHz（1 MHz） | 30–100%（2%） | 8.65 W | ＝代码缺省扫描范围 |
+| AodCali_20260730／0731 | 150–190 MHz（2 MHz） | 30–100%（2%） | 0.40／18.36 W | |
+| AodCali_20260803 | 160–180 MHz（1 MHz） | 30–100%（2%） | 4.54 W | |
+| **AodCali_20260804（现役·＝Config\AodCali.csv·md5 b97c35bdf87d）** | **160–180 MHz（1 MHz·21 点）** | **30–100%（2%·36 点）** | **10.93 W** | X 1.628–10.616 W／Y 1.711–10.929 W |
+
+几何对应（推断）：小圆阈值 150 µm↔半径 75 µm↔±10.5 MHz↔159.5–180.5 MHz，与现役标定域 160–180 MHz 吻合（标定域系按工艺窗口收窄）；上限随每次重标漂移＝「配置域＝标定域」的直接后果。
+
+### 6.6 限幅执行点与未决项
+
+- 执行点＝PC 编译期（`AppendAodPoint`／`ShapeMotionController::BuildCircleAod`(MD5894)）与手动设置路径（`<SetAod>d__35`：`Round(amp×163.83)` → `TestBoard::SetAodParam`）。
+- 运动卡接口＝`FactoryServiceExpand` Lua 字面量：`return ftw({0},{1})`(MD8505)／`return acw({0},{1})`(MD8502)／`return aod_onoff({0})`(MD8508)／`return aod_scan({0})`(MD8469)／`return aod_verify({0})`(MD8472)／`return syspara2flash()`(MD8526)／`return syspara2file("…")`(MD8523)；`TestBoard.dll::PlcRegCtrl::GenAodDataCore`(MD346) 打包 `(amp&0x3FFF)<<24 | (freq&0xFFFFF)`。
+- **未决①**：运动卡自带 `aod_scan` 能量表（§2·135–205 MHz×60 档）在卡内是否用于修正回放幅值——上位机只触发/转存/绘图，采集包无卡固件，**无法判定**（候选二访问题）。
+- **未决②**：`TestBoard.dll::<SetAodParam>d__154::MoveNext`(MD445) 发幅值前有 `conv.u1`（单字节截断）——疑点未展开（新协议板路径·非现役 Lua 路径）。
+
+### 6.7 反汇编工具勘误
+
+旧脚本 `ilparse.py` 的索引宽度计算用字符串键查行数（恒 0）→ 编码索引恒按 2 字节读——在 `UVLDS.exe`（MethodDef 10000 行 ≥8192·Field 11680 行 ≥2048）上致 MemberRef／MethodSpec／TypeSpec 表错位、外部调用名读歪。修正版 `netx.py`（暂存目录·不入库）按真实行数定宽（表尾偏移与 `#~` 流长对账 641150/641152·余 2 字节对齐）。**影响面**：C96b/C96c 的主要结论基于 MethodDef 名与常量，不受影响；凡依赖 `UVLDS.exe` 外部调用名的旧结论建议以修正版复核。
+
+### 6.8 对本仓的落点
+
+正本 v0.22 新增 MDR-55（可配置功率上限与边界分层模型·拍板⑮）＋ARCH-MDR v0.2 承接：①上限独立于标定（flytest 上限随重标漂移为反例）；②运行期越功率上限＝钳位＋越限计数＋状态位（flytest 读不到越限信息·拒绝与钳位对机台同等不可见·钳位确定且有界；频率越窗维持拍板③拒绝）；③机台标定耦合维护义务（下调上限/重灌补偿阵后重做机台域 AOD 校正）；频率侧不调整（flytest 硬编码 170 MHz 中心·与我方默认基址一致·现役仅用 160–180 MHz）。
+
+---
+
+## 7. 修订
 
 | 版本 | 说明 |
 | --- | --- |
 | 0.1 | 2026-12-09（NA）：首版入库——汇总 TRIG/SYNC 跨双边 PC 二进制反查、`/ram/aod_scan.bin` 逐字节 IL 反解、`H1 flytest 机台` 全目录高价值二进制分级清单（S/A/B 三级）及 4 项 `Aod.dll`/`UVLDS.exe` 兼容硬约束警示（供 `W1（SYS 需求波）` 勘正与 `W2（接口波）ICD-HOST` 消费）。 |
 | 0.2 | 2026-12-09（NA）：补充 `ReadAodTemp` `IL_0197..01be`（`cgt` 仅判上限）、`Instance_PushAodData`（仅 UI 显示）对 `0.00 ℃` 安全占位的逐指令核验，以及 `Aod.dll FieldRVA` 精确切分符 `(',', ':', '\n')`（不含空格）；全部 4 项硬约束已获用户批准并落入 `SYS-MDR v0.18`（`MDR-21`/`O5`）及拍板纪要 `v0.10`。 |
 | 0.3 | 2026-12-09（NA）：新增 §5「G&H 全部模拟量接口 × `H1 flytest 机台` 调用与返回值处理穷尽核查」（用户批准加入）——以 `AssemblyRef`/`MemberRef`/IL 穷尽证明机台除 `read 10..14` 外零调用任何 G&H 模拟量，完整记录 `ReadFreq`/`ReadAmp` 返回值仅作 UI 显示、排除 `TestBoard.dll` 板载 `AD0~AD3` 同名干扰项，确认我方 `MDR-21` `n=20~29` 扩展与机台零冲突。 |
+| 0.4 | 2026-12-09（NA·用户批准·随正本 v0.22 同轮）：新增 §6「`H1 flytest 机台` 功率/频率限幅与标定配合反查」——`UVLDS.exe` 静态反解（`AodController` 七算法分派／现役 XY1to1 级联模型查表钳位／机台域 AOD 幅度标定流程与表派生量／全频段等功率计算／功率验证）＋历次标定表域实测（155–185→150–190→160–180 MHz·上限 18.4→4.5→10.9 W 漂移）＋限幅执行点与两项未决＋反汇编工具勘误＋对本仓落点；原 §6 修订表顺移为 §7；文首主号同步升至 0.4；关联票增 W2-ARCH-01。 |
