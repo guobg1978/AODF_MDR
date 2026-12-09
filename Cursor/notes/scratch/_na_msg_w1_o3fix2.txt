@@ -1,0 +1,8 @@
+NA: G1 post-freeze correction round 2 - O3 configurable-range floor ruling landed (user supplement, A4.16, 2026-12-09):
+1. User supplement: the 1 s protection value is too small - a misconfigured tiny window would turn normal production/debug inter-point gaps into frequent blanking, mixing with genuine cable-loss/stop-send faults and making field anomalies hard to troubleshoot.
+2. Ruling: configurable range 1-3600 s -> 30-3600 s (floor 30 s = dev-tier default source); out-of-range values (<30 s or >3600 s) = configuration REFUSED (keep previous value + return error, per MDR-51 refuse-not-clamp convention; detail with W2 ICD-MBX register face).
+3. Master bumped v0.20 -> v0.21: MDR-52 configurable-range paragraph + acceptance hooks (boundary injection: 30/3600 effective, 29/3601 refused with previous value kept and error returned); sec-10 O3 row updated (still CLOSED); sec-12 rev 0.21 registered (v0.20 historical row preserved, append-only). Baseline freeze MAINTAINED (84 rows / 88 IDs unchanged). W1-SYS-01 stays closed.
+4. A4.16 consumer sync same round: FMEA digest v0.3 -> v0.4 (sec-3.2 MDR-52 row + sec-5 O3 row); memo v0.13 -> v0.14; BOARD rev row 0.27 carries 2bf1b14 push receipt (rides this batch per charter). ICD/DD consumers do not exist yet (W2 not started) - zero propagation surface.
+5. O3 build-phase defaults (dev build 30 s / production release 600 s) and O12 ruling unchanged.
+Next wave: W2 ARCH + ICD interface wave.
+Files: SYS master (v0.21), FMEA digest (v0.4), memo (v0.14), BOARD, scratch message.
