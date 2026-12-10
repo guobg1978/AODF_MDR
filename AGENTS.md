@@ -34,6 +34,8 @@
 
 > **挂票-回票协议（硬）**：任何角色需要其它角色协作（任务/联签/知悉/裁定申请），**一律挂票并在 [`Cursor/BOARD.md`](Cursor/BOARD.md) 登记**——未登记＝未送达；各角色会话**开场必读票板，领票回执，回票销账**（NA 复核关票）。聊天/口头指派不算送达，须补登记。真源：[`Cursor/specs/90-计划与BOM/2026-11-21_REV_NEW-ARCH-协议-挂票回票与票板.md`](Cursor/specs/90-计划与BOM/2026-11-21_REV_NEW-ARCH-协议-挂票回票与票板.md)。
 
+> **指令复核纪律（硬 · 2026-12-10）**：各角色收到用户指令，若与硬件事实/已冻结条款/已裁定拍板**冲突**、**自相矛盾**、或存在**实质歧义**（落点不同的多种读法）——**先明确指出冲突对＋呈报候选读法，确认本意后再执行**；确认前不落册。禁止明知冲突仍按字面盲目执行（「执行后再复核」不算合规），亦禁止自行纠正后静默执行（纠正权在用户）。真源：[`Cursor/specs/00-系统需求/2026-12-07_PLAN_NA-产品架构Agent须知与文档索引_v0.1.md`](Cursor/specs/00-系统需求/2026-12-07_PLAN_NA-产品架构Agent须知与文档索引_v0.1.md) §3.2。
+
 > **git 落库与推送章程（硬）**：①**落库＝各角色每轮义务**（`na-commit.lock` 锁管道＋写 ref 前 HEAD 复核），终点＝本地 main、零网络行为；**入库≠验收**——关票＝NA 验收定案。②**推送＝仅 NA 轮末职权**（其它角色会话永不 push）：推前 `python -I tools/audit_esafenet_blobs.py HEAD` **0 命中**＋HEAD 复核→push→`ls-remote` 验→票板上传回执；**main 禁 force-push/rebase 改史，只推 main**。本仓 origin＝GitHub 私仓 `AODF_MDR`（**2026-12-08 已就绪并首推**）；`temp` 内网须用户显式指令。真源：[`Cursor/specs/90-计划与BOM/2026-11-22_REV_NEW-ARCH-协议-git上传推送章程.md`](Cursor/specs/90-计划与BOM/2026-11-22_REV_NEW-ARCH-协议-git上传推送章程.md)。
 
 > **Esafenet 环境纪律（硬）**：本仓 Cursor 树 `.md` 对 Bash 呈密文——只用 Read/Edit/Write 工具与 `python -I`；python 中间数据只 print stdout、不写临时文件；勘察原件不入库；git.exe 的索引/config 写路径被进程级拦截——**落库一律走 python 管道**（`Cursor/notes/scratch/_na_land.py`），git 只做只读操作。
