@@ -1,8 +1,8 @@
 # SUB ICD · MBX 板内邮箱与硬线（mdr-v20 · 流模式）
 
-日期：2026-12-10 · **版本 0.10**（v0.1＝W2 交付物③·平移新版首册；v0.2＝增码 5=INIT＋§4a BOOT 时序＋Golden 轻量邮箱注；v0.3＝§4a 补 DFLASH_BORROW 消费面注；v0.4＝码 4 改名＋§0 勘正；v0.5＝§6 多字寄存器地址分配注；v0.6＝§6 补偿阵生命周期注；v0.7＝持久化腿 NA 倾向登记；v0.8＝ARR 会话面裁撤＋生命周期两腿化＋`MDR_STAT` bit8/9＋流程真源/配置持久化注〔拍板⑲〕；v0.9＝**生效腿翻转＝FPGA 自主装载〔`fpga_arr_load`〕＋ARR 装载窗整体裁撤＋§2 FPGA 作主例外条款**〔拍板⑳〕；v0.10＝**ICD-STOR 落地消费轮**：ARR_CRC/生命周期/流程真源/配置持久化指针精确化＋超时窗持久定谳〔拍板㉑·STOR v0.1 同轮〕） · 类型：`SUB_ICD`（**MDR 线 MCU↔FPGA 邮箱寄存器/硬线/共享 SPI/维护与升级定向的字节级真源**）
+日期：2026-12-10 · **版本 0.11**（v0.1＝W2 交付物③·平移新版首册；v0.2＝增码 5=INIT＋§4a BOOT 时序＋Golden 轻量邮箱注；v0.3＝§4a 补 DFLASH_BORROW 消费面注；v0.4＝码 4 改名＋§0 勘正；v0.5＝§6 多字寄存器地址分配注；v0.6＝§6 补偿阵生命周期注；v0.7＝持久化腿 NA 倾向登记；v0.8＝ARR 会话面裁撤＋生命周期两腿化＋`MDR_STAT` bit8/9＋流程真源/配置持久化注〔拍板⑲〕；v0.9＝**生效腿翻转＝FPGA 自主装载〔`fpga_arr_load`〕＋ARR 装载窗整体裁撤＋§2 FPGA 作主例外条款**〔拍板⑳〕；v0.10＝**ICD-STOR 落地消费轮**：ARR_CRC/生命周期/流程真源/配置持久化指针精确化＋超时窗持久定谳〔拍板㉑·STOR v0.1 同轮〕；v0.11＝**拍板㉔ 八点评审批**：`MDR_CTRL_MODE` 撤 ENG 两态化＋工程许可迁维护会话＋SOFT_* 两态生效域＋PROT_EN bit2 电压类＋§2 装载期隔离＋MDR-FPGA-01 重验项③） · 类型：`SUB_ICD`（**MDR 线 MCU↔FPGA 邮箱寄存器/硬线/共享 SPI/维护与升级定向的字节级真源**）
 **平移登记（硬）**：旧仓 [`SUB_ICD-MBX v1.27`](../../../AODF/Cursor/specs/10-子系统设计需求/接口与数据约定/2026-09-29_SUB_ICD-MBX-MCU与FPGA邮箱与硬线_v1.15.md)（@`d06fd7c`·674 行·文内 v1.27/文件名茎 v1.15）——登记行＝治理册 §6（2026-12-10·重验四项）。**传输层 100% 复用**（§2/§3/§4/§7 与维护/Golden/守卫各章）；寄存器图裁 MOT 专属＋公共底座重定义（§5）；**MDR 页 `0x0100..0x013F` 新章（§6·逐址定谳）**。文内版本独立链（v0.1 起·与旧 v1.x 断链——`MBX_VER` 同步换链）。
-**正本关联**：SYS **v0.28**（MDR-30/03/13/16/51/52/55/62/05/50/53）＋ARCH v0.7 §9/§10/§11（拆层框架＋`fpga_arr_load`）＋ICD-GHMDR v0.5（并口面/观测位/MCU_STAT）＋**ICD-STOR v0.1（分区/阵文件/拣选/配置持久/流程主真源）**——冲突走变更票（契约 NA 在场制）。
+**正本关联**：SYS **v0.29**（MDR-30/03/13/16/51/52/55/62/05/50/53·v0.29＝拍板㉔ MDR-03 两态化变更票）＋ARCH v0.8 §7/§9/§10/§11（C 层两态＋拆层框架＋`fpga_arr_load`）＋ICD-GHMDR v0.5（并口面/观测位/MCU_STAT）＋**ICD-STOR v0.1（分区/阵文件/拣选/配置持久/流程主真源）**——冲突走变更票（契约 NA 在场制）。
 **消费者**：FPGA-IMPL（W4·`fpga_mbx` 底层三件复用＋`fpga_mbx_reg_file_mdr`）/MCU-IMPL（W4·底层驱动复用）/ICD-HOST（W2 ④·镜像面）/ICD-STOR（W2 ⑤·DFlash 分区）/TEST（W5）。
 **非本卷**：PC↔板帧（→ICD-HOST）；DFlash/PFlash 字节布局（→ICD-STOR 精简版）；GH_MDR 并口（→ICD-GHMDR）；各侧状态机实现细节（→W4 DD）。
 
@@ -32,7 +32,7 @@
 
 ## 2. 共享 SPI（复用·逐字承旧 §03）
 
-主＝MCU；从（逻辑）＝APP：邮箱或 DFlash／Golden：邮箱/DFlash/FPGA-PFlash（`SPI_PATH_SEL`×`DF_REQ` 定向·表承 18.1）；Mode 0 默认（可 Mode 3）；MSB first；**时钟一期 7.5 MHz·上限 8 MHz**（GD32F303 SPI2＝APB1 60 MHz 八分频；FPGA 从机 100 MHz 系统钟两级同步过采样约束·**A35T 构建 STA 复核挂 MDR-FPGA-01**·规避 3 倍频）；单片选（CS 一颗·DF_REQ 切向·C-01..C-06 防毛刺）；DF_REQ 高＝仅 DFlash 事务·低＝仅邮箱事务；非空闲 FPGA 可拒 DF_REQ 拉高·MCU 超时置低报错。**FPGA 作主例外（v0.9·拍板⑳·逐字承旧 §03 冻结条款）**：boot 阵装载期 FPGA 自身作主访问 DFlash（`fpga_arr_load`·默认 25 MHz）**不受上述 7.5 MHz 上限约束**（该限＝MCU 作主经 FPGA 从口的过采样约束·旧线同款例外）；装载期与 MCU 访问的互斥编排＝W4 DD（保守＝MCU 等 `MDR_STAT` bit0 就绪再首访邮箱）。
+主＝MCU；从（逻辑）＝APP：邮箱或 DFlash／Golden：邮箱/DFlash/FPGA-PFlash（`SPI_PATH_SEL`×`DF_REQ` 定向·表承 18.1）；Mode 0 默认（可 Mode 3）；MSB first；**时钟一期 7.5 MHz·上限 8 MHz**（GD32F303 SPI2＝APB1 60 MHz 八分频；FPGA 从机 100 MHz 系统钟两级同步过采样约束·**A35T 构建 STA 复核挂 MDR-FPGA-01**·规避 3 倍频）；单片选（CS 一颗·DF_REQ 切向·C-01..C-06 防毛刺）；DF_REQ 高＝仅 DFlash 事务·低＝仅邮箱事务；非空闲 FPGA 可拒 DF_REQ 拉高·MCU 超时置低报错。**FPGA 作主例外（v0.9·拍板⑳·逐字承旧 §03 冻结条款）**：boot 阵装载期 FPGA 自身作主访问 DFlash（`fpga_arr_load`·默认 25 MHz）**不受上述 7.5 MHz 上限约束**（该限＝MCU 作主经 FPGA 从口的过采样约束·旧线同款例外）；装载期与 MCU 访问的互斥编排＝W4 DD（保守＝MCU 等 `MDR_STAT` bit0 就绪再首访邮箱）。**装载期隔离（拍板㉔-二2）**：`fpga_arr_load` 期间 FPGA 为 DFlash 唯一电主——MCU 对 DFlash **无直连电气通路**（一切 MCU 访问经 FPGA 从口借道），从口自主装载期**不服务/写拒**·就绪门＝`MDR_STAT` bit0（§4a ③→④）；「从口写拒与装载主/从仲裁互斥」＝W4 RTL 设计义务＋**MDR-FPGA-01 重验项③**（不新增 BUSY 硬线——硬线表 §1 无此脚）。
 
 ## 3. 邮箱 SPI 帧（复用·逐字承旧 §10）
 
@@ -93,15 +93,15 @@
 
 ## 6. MDR 页寄存器（0x0100..0x013F·新章·逐址定谳）
 
-**MDR_CTRL_MODE 三态（MDR-03·ARCH §7 C 层）**：`0=HW`（并口生产权威·USB 文本面运行控制可用＝双控共存〔拍板②〕）·`1=SW`（软控权威·并口编程被 C 层门控拒绝）·`2=ENG`（工程态·配置/标定/灌装/升级许可）；`0→1` 经 `soft on`/本址写；**`1→0` 仅断电重启**（GH 语义）；`2` 进出仅自有工具族＋SW-24 确认字（MDR-24/71·MCU 侧验证）；三态硬互斥。
+**MDR_CTRL_MODE 两态（拍板㉔·MDR-03 变更票 SYS v0.29 同步·ARCH §7 C 层）**：`0=HW`（复位默认·并口生产权威·USB 文本面运行控制可用＝双控共存〔拍板②〕）·`1=SW`（软控权威·并口编程被 C 层门控拒绝）；`0→1` 经 `soft on`/本址写；**`1→0` 仅断电重启**（GH 语义）；两态硬互斥。**工程/维护许可不占模式值〔拍板㉔·撤 ENG〕**：配置写/标定/灌装/升级的许可面＝**维护会话**（§4 `MAINT_CMD` 0x0020 族＋ICD-HOST §7——SW-24 确认字挂会话进入·写令牌·GAP 5000 ms 自动上锁）＋织物仲裁＝`FPGA_STATE` MAINT(3)/DFLASH_BORROW(4)（§4a 注·零改动）——控制源/工程许可/织物仲裁**三面正交**（旧线同构：旧仓主状态机只有 MAINT/FLASH 维护态·无 ENG 模式值；W2 起草期 NA 增设的 ENG(2) 系冗余概念·本轮撤销）。
 
 **多字寄存器地址分配注（v0.5·v0.9 删 ARR_ADDR 条目）**：本页全 16-bit 字；**u32 值一律占 2 字·小端（低址＝低 16 位·承 §3 帧小端）**——`SOFT_FTW_X`＝0x0101..0x0102·`SOFT_FTW_X` 之 Y＝0x0103..0x0104（FTW20 载于低 20 位·高 12 位写 0）；`MDR_BASE_FTW_X`＝0x0108..0x0109·`_Y`＝0x010A..0x010B（CTW32 全 32 位有效）；`MDR_FREQ_MIN`＝0x0111..0x0112·`_MAX`＝0x0113..0x0114（FTW20 码）；`MDR_LAST_FTW_X`＝0x0120..0x0121·`_Y`＝0x0122..0x0123。u16 值（`SOFT_ACW`/`MDR_PWR_MAX`/`MDR_BLANK_TMO_S`/`ARR_VER`/`MDR_STAT`/`CNT_*`）各 1 字。FTW20→DDS 32 位域＝左移 12（2^12 格对齐·ICD-GHMDR §5 转换律同源）。
 
 | 字地址 | 名称 | 权限 | 复位 | 说明 |
 | --- | --- | --- | --- | --- |
-| 0x0100 | MDR_CTRL_MODE | R/W | 0 | 三态见上；复位默认 HW |
-| 0x0101..0x0104 | SOFT_FTW_X/Y | W | 0 | 软控频率字 FTW20（各 u32·低址低 16 位）——SW 态经 `SOFT_LATCH_CMD` 生效·**走同一直通管线**（包络检查→FM 转换律→补偿乘法）·计为 MDR-52 成功编程 |
-| 0x0105/0x0106 | SOFT_ACW_X/Y | W | 0 | 软控幅度 ACW14（各 u16）——同上 |
+| 0x0100 | MDR_CTRL_MODE | R/W | 0 | 两态见上（拍板㉔·撤 ENG）；复位默认 HW |
+| 0x0101..0x0104 | SOFT_FTW_X/Y | W | 0 | 软控频率字 FTW20（各 u32·低址低 16 位）——经 `SOFT_LATCH_CMD` 生效·**两态均可（HW 态＝双控共存〔拍板②＋㉔-一2〕·后写覆盖）**·**走同一直通管线**（包络检查→FM 转换律→补偿乘法）·计为 MDR-52 成功编程 |
+| 0x0105/0x0106 | SOFT_ACW_X/Y | W | 0 | 软控幅度 ACW14（各 u16）——同上（两态均可生效） |
 | 0x0107 | SOFT_LATCH_CMD | R/W | 0 | 写 1＝软锁存拍（等效 LATCH↑·消费 SOFT_* 影子·自复位） |
 | 0x0108..0x010B | MDR_BASE_FTW_X | R/W | 默认基址码 | CTW32 基址（u32）——**名义值写入·吸附值回读**（2^12 对齐·MDR-13/16；默认＝170,000,076.29 Hz 吸附码） |
 | 0x010C..0x010F | MDR_BASE_FTW_Y | R/W | 同上 | 同上 Y |
@@ -110,7 +110,7 @@
 | 0x0113..0x0114 | MDR_FREQ_MAX | R/W | 210 MHz 码 | 频窗上沿·同上 |
 | 0x0115/0x0116 | MDR_PWR_MAX_X/Y | R/W | 0x3FFF | 配置功率上限（ACW14 码·X/Y 分通道·MDR-55）——默认＝设计包络满码；运行期越上限＝**钳位＋计数＋状态位**（非拒绝） |
 | 0x0117 | MDR_BLANK_TMO_S | R/W | 构建常量 | 超时消隐窗（u16·秒·**域 30..3600·域外拒绝：保持前值＋回错**·MDR-52）——复位默认＝开发构建 30／量产 release 构建 600（构建常量·MDR-02 矩阵）；**运行时写持久（v0.10·拍板㉑）**：成功写→MCU 回写 PART_CFG-MDR〔ICD-STOR §4〕＋boot 回装·擦除/校验败→构建常量兜底 |
-| 0x0118 | PROT_EN | R/W | 0 | 三保护投退：bit0 驻波（联动 `RF_FB_EN`）·bit1 过温·bit2 欠压——**默认全关**（O12）·独立于使能链（SYS-24）与配置包络（MDR-55⑤）；阈值＝板级硬件比较器（HW-10）不落 MBX |
+| 0x0118 | PROT_EN | R/W | 0 | 三保护投退：bit0 驻波（联动 `RF_FB_EN`）·bit1 过温·**bit2 电压类（母线欠压＋过压——ICD-HOST 0x0102 MCU 软位 bit10/bit12 同受门控〔拍板㉔-一1〕·SYS MDR-05「电压监测与保护」一类完整覆盖）**——**默认全关**（O12）·独立于使能链（SYS-24）与配置包络（MDR-55⑤）；阈值＝板级硬件比较器（HW-10）不落 MBX |
 | 0x0119 | RSV | R | 0 | 写拒 |
 | 0x011A/0x011B | （裁·RSV） | R | 0 | 原 `ARR_CTRL`/`ARR_STATUS`——**ARR 会话面裁撤（v0.8·拍板⑲）**：FPGA 侧无灌装会话/提交/中止/待上电生效标志（系 DFL 自写路线遗物）；阵持久化归口 **MCU 借道回写 DFlash**（§4 A1..A6）；Null 防护位迁 `MDR_STAT` bit9；`array?` 待生效位＝MCU 侧比较法（见生命周期注） |
 | 0x011C | ARR_CRC | R | — | 生效阵 CRC16 回读——**FPGA 对已装载生效 BRAM 阵体计算**（boot 自主装载时算·＝ICD-STOR §2 `body_crc16` **单一真源**：CRC-16/CCITT-FALSE 覆盖 8192 B 阵体·`array?` 查询词同值；MCU 可另借道直读文件头比对） |
@@ -172,3 +172,4 @@ A1..A6（维护交权）/B1..B3（复位装载·DONE 后 4 s 预算）/C1..C3（
 | 0.8 | 2026-12-10（NA·ARR 会话面裁撤与观测位增补轮·用户四部指令触发·拍板⑲）：①**`ARR_CTRL`〔0x011A〕/`ARR_STATUS`〔0x011B〕裁撤→RSV**（会话/提交/中止/待上电生效标志＝DFL 自写路线遗物；持久化腿 MCU 借道回写由 v0.7 倾向**转定谳**·DFL 自写案注销〔`fpga_dfl` 已裁〕）；Null 防护位迁 **`MDR_STAT` bit9**（复位默认 1·`ARR_VER` 写入＝清除锚）；`array?` 待生效位＝**MCU 侧比较法**。②**装载窗保留并收窄为 boot 装载腿专用**——`ARR_ADDR` 写＝新装载起点＋CRC 累积复位〔命令免设计〕·`ARR_DATA` 直推生效 BRAM（ARCH §11·数 ms）·`ARR_CRC` 重定义＝FPGA 对推入数据递增折叠 CRC16 回读（MCU 比对 DFlash 文件头 CRC）·`ARR_VER` 写＝装载完成声明；无 shadow 分级的坏阵窗口由 Null 门控＋可重推兜底。③生命周期注两腿化改写＋**流程真源指针**（编排主真源＝ICD-STOR 精简版·本册钉机制与寄存器面·W4 MCU-DD 消费）＋**配置持久化模式注**（旧线 RF_FB_EN 模式同构·无 CFG_* 寄存器族〔旧仓 v1.27 勘察确认〕·MDR 不设独立 CFG 寄存器窗〔定谳〕）。④`MDR_STAT` 增 **bit8=chirp 活动粘滞位**（拍板⑲ 翻转拍板⑯本子项·事后审计面·写 0 清——**HOST 轮询不作 chirp 生效判定路径**·生效判定＝FPGA 硬闭环；进度观测仍不做）·权限 R→R/W（写 0 清 bit8）。⑤§0 处置表/§5 NOTIFY 行/§9 交叉表同步。同轮跨册：SYS v0.27·ARCH v0.6·ICD-GHMDR v0.5·FMEA v0.10·纪要 v0.20（A4.16 第 10 条）。 |
 | 0.9 | 2026-12-10（NA·生效腿翻转轮·用户问询「ARCH §11 有『MCU 读 DFlash 经窗灌入』定义吗·FPGA boot 应该不依赖 MCU 读 DFlash 写 BRAM」→拍板⑳ DFL 自主装载）：①**`ARR_ADDR`〔0x011E..0x011F〕/`ARR_DATA`〔0x0130..0x013F〕整体裁→RSV**——旧线零阵寄存器模式（v1.27 重核：§03「FPGA 自身作主访问数据闪存〔DFL 装载·默认 25 MHz〕不受 7.5 MHz 约束」冻结条款＋§06 B1..B3 RST_DONE 后自装载＋整包 CRC＋LOAD_STATUS）；v0.8 所留「装载窗＝boot 装载腿必需载体」系 ARCH v0.1 §9 裁 `fpga_dfl` 的下游推论（NA 起草决定·非用户拍板）——§9 本轮撤裁〔ARCH v0.7 `fpga_arr_load`〕后窗失去存在理由。②`ARR_CRC`/`ARR_VER` 改 **FPGA 自写只读观测**（boot 装载时算/自写·`array?` 单一真源）；`MDR_STAT` bit9 Null 清除锚改 **FPGA 自判**（装载 CRC 通过自清·非 MCU 写 `ARR_VER` 锚）。③§2 增 **FPGA 作主例外条款**（boot 阵装载期 25 MHz·互斥编排 W4 DD·MCU 保守等就绪位）；§4a ③ INIT 行随注；§0/多字注〔删 ARR_ADDR 条〕/§9 交叉表同步。④生命周期注生效腿重写＋流程真源指针更新（实现消费方增 W4 FPGA-DD）。同轮跨册：SYS v0.28（MDR-62 生效腿改写）·ARCH v0.7（`fpga_dfl` 撤裁＋§11 改写）·FMEA v0.11·纪要 v0.21（拍板⑳段·A4.16 第 11 条）。 |
 | 0.10 | 2026-12-10（NA·ICD-STOR 落地消费轮·随 STOR v0.1 新册同轮·拍板㉑）：①`ARR_CRC` 行精确化＝STOR §2 `body_crc16` 单一真源（CRC-16/CCITT-FALSE·8192 B 阵体）；②生命周期注原子性定谳回填（**单槽＋Null 语义〔拍板㉑〕**·STOR §1/§2 已定谳）＋拣选指针精确化（§3·单槽·分区表驱动）；③流程真源指针精确化至 **STOR v0.1 §6a**（九步·强制备份＋对账链〔写后读回校验＋重启 `ARR_VER` 对账·不对账不算成功〕）；④**`MDR_BLANK_TMO_S` 持久性定谳落条**（拍板㉑：成功写→MCU 回写 PART_CFG-MDR〔STOR §4〕＋boot 回装·校验败→构建常量兜底——O3 残余开口「运行时覆盖存续性」就此收口）；⑤配置持久化注/§5 DBG_TARGET=2/§7 调试窗/0x0130 行/§9 交叉表指针同步至 STOR 实章；⑥正本关联增 ICD-STOR v0.1。同轮跨册：ICD-STOR v0.1（新册）·FMEA v0.12·治理册 v1.2（承袭登记行）·纪要 v0.22（拍板㉑段·A4.16 第 12 条）。 |
+| 0.11 | 2026-12-10（NA·拍板㉔ 八点评审批·用户评审 8 项＋撤 ENG 架构问询两轮裁定）：①**`MDR_CTRL_MODE` 撤 ENG(2) 两态化**（0=HW 复位默认/1=SW——工程/维护许可迁**维护会话**承载〔§4 MAINT_CMD＋ICD-HOST §7·SW-24 挂会话进入〕·织物仲裁＝MAINT(3)/DFLASH_BORROW(4) 零改动·三面正交；旧仓 FPGA-DD §4 主状态机核对＝旧线只有 MAINT/FLASH 维护态无 ENG——ENG 系 W2 NA 增设冗余概念·用户问询「不追加 ENG 简化状态机」触发撤销）；②SOFT_FTW/ACW 行生效域改**两态均可**（删「SW 态」限定——与 CTRL_MODE 注「0=HW 双控共存」自相矛盾·拍板㉔-一2）；③PROT_EN bit2 欠压→**电压类（欠压＋过压）**（FAULT_LATCH 软位 bit10/bit12 同受门控·SYS MDR-05 一类口径·拍板㉔-一1）；④§2 增**装载期隔离**注（MCU 无 DFlash 直连通路·从口装载期不服务/写拒·就绪门＝MDR_STAT bit0·MDR-FPGA-01 重验项③·拍板㉔-二2）。同轮跨册：SYS v0.29（MDR-03 变更票）·ARCH v0.8·ICD-HOST v0.5·ICD-STOR v0.4·FMEA v0.17·纪要 v0.27（拍板㉔段·A4.16 第 16 条）。 |
