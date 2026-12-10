@@ -1,0 +1,142 @@
+# SUB ICD · MBX 板内邮箱与硬线（mdr-v20 · 流模式）
+
+日期：2026-12-10 · **版本 0.1**（W2 ARCH＋ICD 接口波交付物③·票 W2-ARCH-01·平移新版首册） · 类型：`SUB_ICD`（**MDR 线 MCU↔FPGA 邮箱寄存器/硬线/共享 SPI/维护与升级定向的字节级真源**）
+**平移登记（硬）**：旧仓 [`SUB_ICD-MBX v1.27`](../../../AODF/Cursor/specs/10-子系统设计需求/接口与数据约定/2026-09-29_SUB_ICD-MBX-MCU与FPGA邮箱与硬线_v1.15.md)（@`d06fd7c`·674 行·文内 v1.27/文件名茎 v1.15）——登记行＝治理册 §6（2026-12-10·重验四项）。**传输层 100% 复用**（§2/§3/§4/§7 与维护/Golden/守卫各章）；寄存器图裁 MOT 专属＋公共底座重定义（§5）；**MDR 页 `0x0100..0x013F` 新章（§6·逐址定谳）**。文内版本独立链（v0.1 起·与旧 v1.x 断链——`MBX_VER` 同步换链）。
+**正本关联**：SYS **v0.26**（MDR-30/03/13/16/51/52/55/62/05/50/53）＋ARCH v0.5 §10（拆层框架）＋ICD-GHMDR v0.4（并口面/观测位/MCU_STAT）——冲突走变更票（契约 NA 在场制）。
+**消费者**：FPGA-IMPL（W4·`fpga_mbx` 底层三件复用＋`fpga_mbx_reg_file_mdr`）/MCU-IMPL（W4·底层驱动复用）/ICD-HOST（W2 ④·镜像面）/ICD-STOR（W2 ⑤·DFlash 分区）/TEST（W5）。
+**非本卷**：PC↔板帧（→ICD-HOST）；DFlash/PFlash 字节布局（→ICD-STOR 精简版）；GH_MDR 并口（→ICD-GHMDR）；各侧状态机实现细节（→W4 DD）。
+
+---
+
+## 0. 范围与三类处置总表
+
+| 处置 | 面 | 章 |
+| --- | --- | --- |
+| **100% 复用（逐字承旧）** | 硬线六件（`DF_REQ`/`BUSY`/`FPGA_NRST`/`RST_DONE`/`FPGA_FORCE_BOOT`/`SPI_PATH_SEL`）＋`MBX_RSVD_1..4`；共享 SPI（Mode 0 默认/MSB/单 CS/7.5 MHz 上限 8/规避 3 倍频/DF_REQ 定向仲裁）；邮箱 SPI 帧（CMD+ADDR16+LEN+DATA·F-01..F-05·读时序空字节）；维护/Golden 定向（18.0/18.1 表与 SPI-01..05）；Golden 守卫 3 µs 时序（MBX-PF-01..06）；调试窗规则 D-01..D-15（SRAM 目标除外）；复位/RST_DONE（R-01..03）；单 CS 切换（C-01..06） | §2~§4/§7 |
+| **裁除（读 0/写拒）** | MOT 专属 ~30 址：`CUR_GROUP`/`WIN_LEVEL`/`LOAD_STATUS`/`EXT_SRAM_SIZE_KiB`/`SRC_IMAGE_CRC_*`/`PLAY_CTX_*`/`ERR_PLAY`/`SOFT_CTRL0`/四项时间 `T_*`/`MOT_IF_TYPE`/`SYNC_SRC`/`TRIG_SRC`/`MOT_GTP_*`×3/`LIVE_BMIDX`；`FPGA_STATE` 码 1/2/5/10/11；`FAULT_LATCH` bit8 失步；`CTRL_CMD` 码 2/5/6/8/9/10/11/12 | §5 |
+| **重定义/新写** | 公共底座：`STATUS0` 位图重定义·`FAULT_LATCH`/`FAULT_CODE` 剪失步·`CTRL_CMD` 码表收缩·**新 `PRODUCT_ID`/`FRAME_STATUS`**；**MDR 页 `0x0100..0x013F` 全新** | §5/§6 |
+
+## 1. 硬线（复用·球号重定位）
+
+| 信号 | 方向 | 语义（承旧 v1.27 §02·逐字） | MDR 线状态 |
+| --- | --- | --- | --- |
+| `DF_REQ` | MCU→FPGA | 高＝请求 SPI 向 DFlash；APP 阶段邮箱/DFlash 唯一选择位 | 冻（复用） |
+| `BUSY` | FPGA→MCU | 高＝忙/禁交权；DF_REQ 高期间必高 | 冻（复用） |
+| `FPGA_NRST` | MCU→FPGA | 低有效·外部下拉·最小脉宽 500 ns | 冻（复用） |
+| `RST_DONE` | FPGA→MCU | 高有效＝配置/复位完成 | 冻（复用） |
+| `FPGA_FORCE_BOOT` | MCU→FPGA | 仅 BOOT 窗采样·高＝驻留 Golden·APP 阶段 NC | 冻（复用） |
+| `SPI_PATH_SEL` | MCU→FPGA | 仅 Golden 维护译码（×DF_REQ 定向）·APP 阶段 NC | 冻（复用） |
+| `MBX_RSVD_1..4` | MCU↔FPGA | 预留 GPIO（3.3 V CMOS·未赋义两侧输入） | 冻（数量/网名复用） |
+
+**针脚（重定位登记）**：MCU 侧＝GD32F303RCT6（LQFP64）·旧脚号（PB10/PB11/PA8/PB0/PB1/PA15/PB13/PB15/PB14/PB12/PC14/PC15/PA0/PA1）**维持复用**（同 MCU 同板；W3 复核）；FPGA 侧＝旧表 A50T ROT2 Bank35 球号**全部作废待重定位**（A35T retarget·W3 HW-DD 回填＋票 MDR-FPGA-01 核验）——板级真源＝S5 V20 冻结包。
+
+## 2. 共享 SPI（复用·逐字承旧 §03）
+
+主＝MCU；从（逻辑）＝APP：邮箱或 DFlash／Golden：邮箱/DFlash/FPGA-PFlash（`SPI_PATH_SEL`×`DF_REQ` 定向·表承 18.1）；Mode 0 默认（可 Mode 3）；MSB first；**时钟一期 7.5 MHz·上限 8 MHz**（GD32F303 SPI2＝APB1 60 MHz 八分频；FPGA 从机 100 MHz 系统钟两级同步过采样约束·**A35T 构建 STA 复核挂 MDR-FPGA-01**·规避 3 倍频）；单片选（CS 一颗·DF_REQ 切向·C-01..C-06 防毛刺）；DF_REQ 高＝仅 DFlash 事务·低＝仅邮箱事务；非空闲 FPGA 可拒 DF_REQ 拉高·MCU 超时置低报错。
+
+## 3. 邮箱 SPI 帧（复用·逐字承旧 §10）
+
+`CMD(8)+ADDR(16)+LEN(8)+DATA(LEN)`；字地址＝邮箱 u16 地址；多寄存器地址递增·每寄存器小端；命令码 0x00 NOP/0x01 WRITE/0x02 READ/0x03 WRITE_READ（可选）；F-01 片选帧内完成·F-02/F-03 读写边界与越界记错·F-04 调试窗同帧协议·F-05 速率随 §2；读时序＝CMD+ADDR+LEN 后 ≥1 空字节再采样（实现取 1·W4 DD）。
+
+## 4. 维护·Golden·守卫（复用·逐字承旧 §05/§06/§14/§15/§18）
+
+- 进/退维护（MAINT_CMD/STATE/ERR）、DFlash 交权（A1..A6 时序）、整镜像后复位装载（B1..B3）、复位与 RST_DONE（R-01..R-03）——**MDR 消费面＝升级流（MDR-70）＋DFlash 配置/阵文件读写**。
+- Golden 定向 18.1 表与 SPI-01..05、BOOT 窗 FORCE 语义、Golden 守卫 3 µs 事务头间隙（MBX-PF-01..06·轻量邮箱 0x0004 原因码/粘滞）——**逐字复用**（A35T 本地钟复核挂 MDR-FPGA-01）。
+- Flash 写窗权限表（Golden 维护/FPGA-APP×{PFlash-APP/PFlash-Golden/DFlash/邮箱}）——逐字复用。
+
+## 5. 公共底座寄存器（0x0000..0x00FF·重定义面）
+
+**邮箱寄存器图（MDR 线 v0.1·`MBX_VER=0x0100`〔MDR 链换链首版〕）**：
+
+| 字地址 | 名称 | 权限 | 复位 | 说明 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| 0x0000 | MBX_VER | R | 0x0100 | MDR 线邮箱图版本（换链首版） | 冻 |
+| 0x0001 | MBX_MAGIC | R | 0x4D42 | 「MB」连通性探测 | 冻（复用） |
+| 0x0002 | FPGA_STATE | R | — | 粗枚举：**0=IDLE·3=MAINT·4=FLASH·6=FAULT·7=DEBUG·8=GOLDEN_MAINT·9=CFG**（旧码 1 PLAY/2 SWITCH/5 LOAD/10 ARM/11 PAUSE **裁**——读到未定义码按 FAULT） | 冻（重定义） |
+| 0x0003 | STATUS0 | R | — | 位图重定义：bit2=Flash 维护·bit5=综合忙·**bit6=消隐（A 层执行态）**·**bit7=射频允许（E＝镜像 B·五层映射禁混名）**·bit8=DFlash 交权·bit9=维护会话；bit0/1/3/4 裁除读 0；bit10 起 MCU 镜像（沿旧） | 冻（重定义） |
+| 0x0004 | FAULT_LATCH | R | 0 | 硬故障锁存：bit0=`lat_vswr_x`·bit1=`lat_vswr_y`·bit2=`lat_ot_pa`·bit3=`lat_ot_split`·bit4=`lat_pwr_24v_x`·bit5=`lat_pwr_dig`·bit6=`lat_sync_fail`·bit7=`lat_cfg_fail`·**bit8 失步裁**·bit13=`lat_lmk_unlock`·bit14=`lat_pwr_24v_y`（SYS-25 链·**激光失步腿不继承**） | 冻（剪位） |
+| 0x0005 | FAULT_CODE | R | 0 | 码 1..8 对应 bit0..7·14=LMK·15=pwr_24v_y（**码 9 失步裁**） | 冻（剪位） |
+| 0x0006 | **PRODUCT_ID** | R | 0x4D44 | 「MD」＝mdr 构建（mot 构建＝0x4D4F）——**防错刷比特流机器可检验面**（MDR-02 禁同比特流·MCU 启动校验） | 冻（新） |
+| 0x0007/0x0008 | （裁） | R | 0 | 原 WIN_LEVEL/LOAD_STATUS——SRAM 播出面裁；FPGA 配置结果经 `RST_DONE`/`FPGA_STATE` | 冻（裁） |
+| 0x0009 | HB_CNT | R | — | FPGA 心跳自由计数（MCU-MON 监视·异常→安全默认态 SW-21） | 冻（复用） |
+| 0x000A..0x000C | （裁） | R | 0 | 原 EXT_SRAM_SIZE/SRC_IMAGE_CRC_*——点列镜像面裁（ICD-STOR 精简版） | 冻（裁） |
+| 0x000D | **FRAME_STATUS** | R | 0 | SPI 帧错状态/计数（底层传输健康观测·C97 §5.4 提案·细目 W4 DD） | 冻（新） |
+| 0x000E..0x000F | RSV | R | 0 | 写拒 | 冻 |
+| 0x0010 | CTRL_CMD | R/W | 0 | **码表收缩**：1=清故障·3=Mute·4=解除 Mute（**权限门在 MCU/HOST 面〔SW-24 确认字·MDR-24/50〕·MBX 不重复**）·7=允许恢复；其余码（2/5/6/8/9/10/11/12）**拒**（CTRL_STATUS=3·可观察防旧固件误发） | 冻（收缩） |
+| 0x0011 | CTRL_ARG0 | R/W | 0 | 命令 7：1=断言/0=撤销（余码忽略） | 冻（收缩） |
+| 0x0012 | CTRL_STATUS | R | 0 | 0=空闲·1=执行中·2=成功·3=拒绝 | 冻（复用） |
+| 0x0013..0x0018 | （裁） | R | 0 | 原 PLAY_CTX_*/ERR_PLAY——播出上下文面裁 | 冻（裁） |
+| 0x0020..0x0022 | MAINT_CMD/STATE/ERR | R/W·R | 0 | 维护会话（§4）——逐字复用 | 冻（复用） |
+| 0x0023..0x0024 | NOTIFY_CMD/STATUS | R/W·R | 0 | 会话通知——MDR 消费面＝补偿阵灌装提交/升级会话（语义同旧·可选路径） | 冻（复用） |
+| 0x0030..0x003F | RSV | R | 0 | 原 SOFT_CTRL0 等——写拒 | 冻 |
+| 0x0040..0x005F | DBG_*（调试窗全表） | R/W | 0 | **D-01..D-15 逐字承旧**（含 AD9910 全表 0x00..0x16·DSA 目标 4·`DBG_CMD=4` 公共同源 IO_UPDATE·退出不保持）；**DBG_TARGET：1=外部 SRAM 裁（`fpga_srw` 裁除·DBG_CAPS bit0=0）·2=BRAM（区号重定义＝补偿阵/插值表·随 ICD-STOR 精简版定谳）·3=AD9910·4=DSA** | 冻（复用·目标裁 SRAM） |
+| 0x0070..0x0077 | （裁） | R | 0 | 原四项时间 T_*——MOT 播出时序面裁（MDR 超时消隐窗在 MDR 页 0x0117） | 冻（裁） |
+| 0x0078 | RF_FB_EN | R/W | 0x0003 | 前向/后向检波武装运行值（SYS-71/MDR-05·bit0 前向 bit1 后向）——**与 PROT_EN bit0 联动驻波武装**；播出/维护中写拒语义沿旧（MDR 无播出态→维护中写拒） | 冻（复用） |
+| 0x007F | FUSE_SENSE | R | 0 | bit0=`fuse_ok_x`·bit1=`fuse_ok_y`（24 V 熔断后有电活态·真源 FPGA-FLT）——V20 `FUSE_24V_OK_X/Y` 端子腿 | 冻（复用） |
+| 0x0079..0x007E/0x0080 | （裁） | R | 0 | 原 MOT_IF_TYPE/SYNC_SRC/TRIG_SRC/MOT_GTP_*/LIVE_BMIDX——MOT 面裁 | 冻（裁） |
+
+## 6. MDR 页寄存器（0x0100..0x013F·新章·逐址定谳）
+
+**MDR_CTRL_MODE 三态（MDR-03·ARCH §7 C 层）**：`0=HW`（并口生产权威·USB 文本面运行控制可用＝双控共存〔拍板②〕）·`1=SW`（软控权威·并口编程被 C 层门控拒绝）·`2=ENG`（工程态·配置/标定/灌装/升级许可）；`0→1` 经 `soft on`/本址写；**`1→0` 仅断电重启**（GH 语义）；`2` 进出仅自有工具族＋SW-24 确认字（MDR-24/71·MCU 侧验证）；三态硬互斥。
+
+| 字地址 | 名称 | 权限 | 复位 | 说明 |
+| --- | --- | --- | --- | --- |
+| 0x0100 | MDR_CTRL_MODE | R/W | 0 | 三态见上；复位默认 HW |
+| 0x0101..0x0104 | SOFT_FTW_X/Y | W | 0 | 软控频率字 FTW20（各 u32·低址低 16 位）——SW 态经 `SOFT_LATCH_CMD` 生效·**走同一直通管线**（包络检查→FM 转换律→补偿乘法）·计为 MDR-52 成功编程 |
+| 0x0105/0x0106 | SOFT_ACW_X/Y | W | 0 | 软控幅度 ACW14（各 u16）——同上 |
+| 0x0107 | SOFT_LATCH_CMD | R/W | 0 | 写 1＝软锁存拍（等效 LATCH↑·消费 SOFT_* 影子·自复位） |
+| 0x0108..0x010B | MDR_BASE_FTW_X | R/W | 默认基址码 | CTW32 基址（u32）——**名义值写入·吸附值回读**（2^12 对齐·MDR-13/16；默认＝170,000,076.29 Hz 吸附码） |
+| 0x010C..0x010F | MDR_BASE_FTW_Y | R/W | 同上 | 同上 Y |
+| 0x0110 | MDR_FM_GAIN | R/W | 12 | FM gain g·0..15（AD9910 CFR2[3:0] 域）——换档零重标定（MDR-13） |
+| 0x0111..0x0112 | MDR_FREQ_MIN | R/W | 130 MHz 码 | 配置频窗下沿（FTW20 码·u32）——**写入域校验：须落设计包络 130–210 MHz 内且 <MAX·域外拒绝（保持前值＋回错）**（MDR-51/55） |
+| 0x0113..0x0114 | MDR_FREQ_MAX | R/W | 210 MHz 码 | 频窗上沿·同上 |
+| 0x0115/0x0116 | MDR_PWR_MAX_X/Y | R/W | 0x3FFF | 配置功率上限（ACW14 码·X/Y 分通道·MDR-55）——默认＝设计包络满码；运行期越上限＝**钳位＋计数＋状态位**（非拒绝） |
+| 0x0117 | MDR_BLANK_TMO_S | R/W | 构建常量 | 超时消隐窗（u16·秒·**域 30..3600·域外拒绝：保持前值＋回错**·MDR-52）——复位默认＝开发构建 30／量产 release 构建 600（O3 定谳·构建常量·MDR-02 矩阵） |
+| 0x0118 | PROT_EN | R/W | 0 | 三保护投退：bit0 驻波（联动 `RF_FB_EN`）·bit1 过温·bit2 欠压——**默认全关**（O12）·独立于使能链（SYS-24）与配置包络（MDR-55⑤）；阈值＝板级硬件比较器（HW-10）不落 MBX |
+| 0x0119 | RSV | R | 0 | 写拒 |
+| 0x011A | ARR_CTRL | R/W | 0 | 补偿阵灌装（MDR-62·生产路径）：1=开会话（写 shadow BRAM）·2=提交（CRC 校验通过→置待上电生效标志·**重新上电生效**〔拍板⑥a〕）·3=中止丢弃 |
+| 0x011B | ARR_STATUS | R | 0 | bit0=会话中·bit1=CRC 通过·**bit2=待上电生效（pending）**·bit3=未装阵/Null 防护态（MDR-63·联动 SYS-10 限功率） |
+| 0x011C | ARR_CRC | R | — | 阵 CRC16 折叠回读（灌装校验同源·`array?` 查询词同值·单一真源） |
+| 0x011D | ARR_VER | R/W | 0 | 阵版本号（u16 单调递增·单表版本覆盖·MDR-62） |
+| 0x011E..0x011F | ARR_ADDR | W | 0 | 灌装数据窗起始字节址（u32·低址低 16 位） |
+| 0x0120..0x0123 | MDR_LAST_FTW_X/Y | R | 0 | 最后生效频率字回读（各 u32·FTW20 域——影子·超时消隐不污染） |
+| 0x0124/0x0125 | MDR_LAST_ACW_X/Y | R | 0 | 影子幅度回读（ACW14·hold-last 影子·`amp?` 同源） |
+| 0x0126 | MDR_STAT | R | — | bit0=就绪（联动 MCU_STAT_1/MDR-53）·bit1=超时消隐生效中·bit2=频窗拒写粘滞·bit3=功率钳位粘滞·bit4=chirp 越窗停步粘滞·bit5=CPW 码 0 拒绝粘滞·bit6=TRIG 电平镜像·bit7=SYNC 电平镜像（C97 提案·观测位·**无 chirp 活动位**〔拍板⑯〕）——**Mute 源位图/故障码摘要值源＝本字×FAULT_LATCH（read 槽 n=25~29/`stat?`/`mute?` 终值随 ICD-HOST 定谳）** |
+| 0x0127 | CNT_FREQ_REJ | R/W | 0 | 频窗拒写计数（u16 饱和·写 0 清零·MDR-51） |
+| 0x0128 | CNT_PWR_CLAMP | R/W | 0 | 功率钳位越限计数（u16 饱和·写 0 清零·MDR-55） |
+| 0x0129 | CNT_CHIRP_OOW | R/W | 0 | chirp 越窗停步计数（MDR-43⑦·挂既有越限位组） |
+| 0x012A | CNT_CPW_CODE0 | R/W | 0 | CPW 码 0 拒绝计数（MDR-43⑪） |
+| 0x012B..0x012F | RSV | R | 0 | 写拒 |
+| 0x0130..0x013F | ARR_DATA[0..15] | R/W | 0 | 灌装数据窗（16×u16=32 B/事务·自 ARR_ADDR 连续自增；阵体格式＝ICD-STOR 精简版〔幅度 uint8/通道＋相位 uint16〕） |
+
+**页边界注**：温度/母线电压/电流/RF 检波功率＝MCU 直采**不走 MBX**（ARCH §10 边界）；chirp 配置**不落 MBX**（CPW 全经并口·ARCH §10）；`MDR_STAT` 观测语义详表＝ICD-GHMDR §13。
+
+## 7. 调试窗（复用）
+
+D-01..D-15 与 AD9910 全表逐字承旧 §09/§16（进入/退出联锁·DSA 码域·IO_UPDATE 公共同源·退出不保持）；**变更仅两处**：TARGET 1（外部 SRAM）裁；TARGET 2（BRAM）区号重定义（补偿阵/插值表·随 ICD-STOR 精简版）。升级/装载禁止用途（D-05）不变。
+
+## 8. 时序（复用）
+
+A1..A6（维护交权）/B1..B3（复位装载·DONE 后 4 s 预算）/C1..C3（调试窗）逐字承旧 §06；超时值不变。
+
+## 9. 交叉引用
+
+| 主题 | 本卷 | 他卷 |
+| --- | --- | --- |
+| 软控流命令面（`soft on/off`/`freq`/`amp`/`read`/查询词族） | SOFT_*/MDR_CTRL_MODE 语义 | ICD-HOST（W2 ④·分层命令表） |
+| 并口生产面 | 无 | ICD-GHMDR |
+| DFlash 分区/阵文件格式 | ARR_* 会话语义 | ICD-STOR 精简版（W2 ⑤） |
+| 升级包/整镜像 | Golden 守卫/定向 | ICD-HOST＋SYS-64~67/MDR-70 |
+| 五层映射（E=bit7 镜像 B） | STATUS0 | ARCH §7＋ICD-GHMDR §12 |
+
+## 10. 维护约定
+
+1. 本册与正本同轮连动（改 SYS/ARCH 邮箱面条款同轮落本册）；冲突走变更票（契约 NA 在场制）。
+2. 平移重验四项（治理册 §6）未闭前，§1 球号列为待回填；A35t STA 两项挂 MDR-FPGA-01（W4）。
+3. TC 真源制：W5 MBX 面用例依据＝本册＋SYS 对应行。
+
+## 11. 修订
+
+| 版本 | 说明 |
+| --- | --- |
+| 0.1 | 2026-12-10（NA·W2 交付物③·票 W2-ARCH-01·平移新版首册·登记＝治理册 §6）：①三类处置总表（100% 复用/裁除 ~30 MOT 址/重定义＋新写）；②硬线复用＋A35T 球号重定位登记；③共享 SPI/邮箱帧/维护·Golden·守卫逐字复用；④公共底座重定义（FPGA_STATE 枚举裁 PLAY/SWITCH/LOAD/ARM/PAUSE·STATUS0 位图重定义〔bit6 消隐·bit7 E 镜像 B〕·FAULT_LATCH 剪失步·CTRL_CMD 收缩至 1/3/4/7·新 PRODUCT_ID「MD」防错刷＋FRAME_STATUS）；⑤**MDR 页 0x0100..0x013F 逐址定谳**（CTRL_MODE 三态/SOFT 流/CTW32 基址吸附/gain/频窗域校验/PWR_MAX/超时窗/PROT_EN/补偿阵灌装会话〔提交＋待上电生效·拍板⑥a〕/LAST 回读/MDR_STAT 观测位组＋四计数）；⑥调试窗复用（裁 SRAM 目标）；`MBX_VER=0x0100` 换链。 |
