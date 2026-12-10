@@ -1,6 +1,6 @@
 # SUB ICD · MBX 板内邮箱与硬线（mdr-v20 · 流模式）
 
-日期：2026-12-10 · **版本 0.2**（v0.1＝W2 ARCH＋ICD 接口波交付物③·票 W2-ARCH-01·平移新版首册；v0.2＝FPGA_STATE 增码 5=INIT〔boot 初始化呈现空洞填补〕＋新 §4a BOOT 时序与镜像状态＋Golden 轻量邮箱注〔用户问询触发〕） · 类型：`SUB_ICD`（**MDR 线 MCU↔FPGA 邮箱寄存器/硬线/共享 SPI/维护与升级定向的字节级真源**）
+日期：2026-12-10 · **版本 0.3**（v0.1＝W2 交付物③·平移新版首册；v0.2＝FPGA_STATE 增码 5=INIT＋§4a BOOT 时序＋Golden 轻量邮箱注；v0.3＝§4a 补 FLASH 消费面注〔不入 BOOT·运行期 DFlash 借道·用户问询触发〕） · 类型：`SUB_ICD`（**MDR 线 MCU↔FPGA 邮箱寄存器/硬线/共享 SPI/维护与升级定向的字节级真源**）
 **平移登记（硬）**：旧仓 [`SUB_ICD-MBX v1.27`](../../../AODF/Cursor/specs/10-子系统设计需求/接口与数据约定/2026-09-29_SUB_ICD-MBX-MCU与FPGA邮箱与硬线_v1.15.md)（@`d06fd7c`·674 行·文内 v1.27/文件名茎 v1.15）——登记行＝治理册 §6（2026-12-10·重验四项）。**传输层 100% 复用**（§2/§3/§4/§7 与维护/Golden/守卫各章）；寄存器图裁 MOT 专属＋公共底座重定义（§5）；**MDR 页 `0x0100..0x013F` 新章（§6·逐址定谳）**。文内版本独立链（v0.1 起·与旧 v1.x 断链——`MBX_VER` 同步换链）。
 **正本关联**：SYS **v0.26**（MDR-30/03/13/16/51/52/55/62/05/50/53）＋ARCH v0.5 §10（拆层框架）＋ICD-GHMDR v0.4（并口面/观测位/MCU_STAT）——冲突走变更票（契约 NA 在场制）。
 **消费者**：FPGA-IMPL（W4·`fpga_mbx` 底层三件复用＋`fpga_mbx_reg_file_mdr`）/MCU-IMPL（W4·底层驱动复用）/ICD-HOST（W2 ④·镜像面）/ICD-STOR（W2 ⑤·DFlash 分区）/TEST（W5）。
@@ -58,6 +58,8 @@
 | ⑤ 异常 | Golden 兜底/APP | — | APP 起跑后致命失败→**6=FAULT**（`lat_cfg_fail`）；APP 镜像坏→MultiBoot 回落 Golden（MCU 侧 DONE 超时报故） | 读到未定义码按 FAULT |
 | ⑥ 运行中复位 | `FPGA_NRST`≥500 ns→重走① | 不可达→可达 | …→IDLE | 升级后强制复位＝同路径（B1..B3·RST_DONE 后 4 s 预算） |
 
+**FLASH 消费面注（v0.3）**：`4=FLASH` **不入 BOOT 时序**——BOOT 走 FPGA 配置控制器硬 MultiBoot（配置闪存→Golden→APP），全程不经 `DF_REQ`/SPI 定向。FLASH 的消费面＝**运行期 DFlash 借道**（§4 A1..A6）：`IDLE →〔MAINT_CMD=1〕MAINT(3) →〔DF_REQ↑〕FLASH(4) →〔DF_REQ↓·退维护〕IDLE`；MDR 线具体消费时刻＝补偿阵文件读写（灌装/标定）·DFlash 配置分区·升级暂存落盘（MDR-70）。**观测微妙处**：DF_REQ 高期间单 CS 切向 DFlash·**邮箱不可达**——FLASH(4) 为 FSM 腿＋会话边界可读值；期后观测靠 `STATUS0` 镜像位（bit8=DFlash 交权·bit9=维护会话·bit5=综合忙·bit2=Flash 维护），此即粗枚举管会话拓扑/STATUS0 位管细状态的分工（承旧 S-04 读法）。Golden 维护期 DFlash 访问同理（轻量邮箱同样暂不可达）。
+
 ## 5. 公共底座寄存器（0x0000..0x00FF·重定义面）
 
 **邮箱寄存器图（MDR 线 v0.1·`MBX_VER=0x0100`〔MDR 链换链首版〕）**：
@@ -66,7 +68,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 0x0000 | MBX_VER | R | 0x0100 | MDR 线邮箱图版本（换链首版） | 冻 |
 | 0x0001 | MBX_MAGIC | R | 0x4D42 | 「MB」连通性探测 | 冻（复用） |
-| 0x0002 | FPGA_STATE | R | — | 粗枚举：**0=IDLE·3=MAINT·4=FLASH·5=INIT〔v0.2 重定义＝APP boot 初始化·非旧 SRAM 装载〕·6=FAULT·7=DEBUG·8=GOLDEN_MAINT·9=CFG**（旧码 1 PLAY/2 SWITCH/10 ARM/11 PAUSE **裁**——读到未定义码按 FAULT；BOOT 全时序＝§4a） | 冻（重定义） |
+| 0x0002 | FPGA_STATE | R | — | 粗枚举：**0=IDLE·3=MAINT·4=FLASH·5=INIT〔v0.2 重定义＝APP boot 初始化·非旧 SRAM 装载〕·6=FAULT·7=DEBUG·8=GOLDEN_MAINT·9=CFG**（旧码 1 PLAY/2 SWITCH/10 ARM/11 PAUSE **裁**——读到未定义码按 FAULT；BOOT 全时序＝§4a·**FLASH(4) 不入 BOOT＝运行期 DFlash 借道〔§4a 注〕**） | 冻（重定义） |
 | 0x0003 | STATUS0 | R | — | 位图重定义：bit2=Flash 维护·bit5=综合忙·**bit6=消隐（A 层执行态）**·**bit7=射频允许（E＝镜像 B·五层映射禁混名）**·bit8=DFlash 交权·bit9=维护会话；bit0/1/3/4 裁除读 0；bit10 起 MCU 镜像（沿旧） | 冻（重定义） |
 | 0x0004 | FAULT_LATCH | R | 0 | 硬故障锁存：bit0=`lat_vswr_x`·bit1=`lat_vswr_y`·bit2=`lat_ot_pa`·bit3=`lat_ot_split`·bit4=`lat_pwr_24v_x`·bit5=`lat_pwr_dig`·bit6=`lat_sync_fail`·bit7=`lat_cfg_fail`·**bit8 失步裁**·bit13=`lat_lmk_unlock`·bit14=`lat_pwr_24v_y`（SYS-25 链·**激光失步腿不继承**） | 冻（剪位） |
 | 0x0005 | FAULT_CODE | R | 0 | 码 1..8 对应 bit0..7·14=LMK·15=pwr_24v_y（**码 9 失步裁**） | 冻（剪位） |
@@ -155,3 +157,4 @@ A1..A6（维护交权）/B1..B3（复位装载·DONE 后 4 s 预算）/C1..C3（
 | --- | --- |
 | 0.1 | 2026-12-10（NA·W2 交付物③·票 W2-ARCH-01·平移新版首册·登记＝治理册 §6）：①三类处置总表（100% 复用/裁除 ~30 MOT 址/重定义＋新写）；②硬线复用＋A35T 球号重定位登记；③共享 SPI/邮箱帧/维护·Golden·守卫逐字复用；④公共底座重定义（FPGA_STATE 枚举裁 PLAY/SWITCH/LOAD/ARM/PAUSE·STATUS0 位图重定义〔bit6 消隐·bit7 E 镜像 B〕·FAULT_LATCH 剪失步·CTRL_CMD 收缩至 1/3/4/7·新 PRODUCT_ID「MD」防错刷＋FRAME_STATUS）；⑤**MDR 页 0x0100..0x013F 逐址定谳**（CTRL_MODE 三态/SOFT 流/CTW32 基址吸附/gain/频窗域校验/PWR_MAX/超时窗/PROT_EN/补偿阵灌装会话〔提交＋待上电生效·拍板⑥a〕/LAST 回读/MDR_STAT 观测位组＋四计数）；⑥调试窗复用（裁 SRAM 目标）；`MBX_VER=0x0100` 换链。 |
 | 0.2 | 2026-12-10（NA·BOOT 状态呈现精化轮·用户问询触发）：①`FPGA_STATE` **恢复码 5＝INIT**（重定义＝APP boot 内部初始化〔时钟/DDS 自举/阵装载/自检〕——v0.1 裁旧 LOAD 后留有「初始化期读什么」空洞·未定义码按 FAULT 规则会误伤在途读数）；②新增 **§4a BOOT 时序与镜像状态**（①Golden 载入〔邮箱不可达〕→②BOOT 窗采样 FORCE→低＝CFG 窗跳 APP→③INIT〔就绪位 0·写拒〕→④**IDLE＋就绪位 1→MCU 拉高 MCU_STAT_1**；高＝GOLDEN_MAINT；异常/NRST 路径）；③§4 增 **Golden 轻量邮箱注**（两镜像不同时运行·底层三件逻辑同源各自综合·寄存器图不共用〔0x0004 同址不同义·禁混读〕·完整轻量图＝W4 Golden DD 定谳点登记）。 |
+| 0.3 | 2026-12-10（NA·FLASH 消费面澄清轮·用户问询触发）：§4a 表后补 **FLASH 消费面注**——`4=FLASH` 不入 BOOT 时序（BOOT＝配置控制器硬 MultiBoot·不经 DF_REQ/SPI 定向）；消费面＝运行期 DFlash 借道（A1..A6：IDLE→MAINT→〔DF_REQ↑〕FLASH→IDLE；MDR 消费时刻＝补偿阵文件/配置分区/升级暂存）；观测微妙处＝DF_REQ 高期间邮箱不可达→FLASH(4) 为 FSM 腿＋边界值·期后观测靠 STATUS0 镜像位（bit8/9/5/2）；§5 FPGA_STATE 行交叉引用同步。 |
