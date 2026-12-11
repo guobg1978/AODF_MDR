@@ -1,0 +1,479 @@
+=== MDR V20 pin audit v0.3 (MDR-FPGA-01 item2 / 06-T3 / MDR-S18 precheck) ===
+vivado: Vivado v2026.1 (64-bit)
+SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+Tool Version Limit: 2026.06
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+
+J1 parts(xc7a35tfgg484*) count=4 list=xc7a35tfgg484-1 xc7a35tfgg484-2 xc7a35tfgg484-2L xc7a35tfgg484-3
+J1b industrial variant: xc7a35tifgg484-1L
+J1 PASS: using part A = xc7a35tfgg484-1
+banks(A) = 0 13 14 15 16 34 35 216
+J2 A35T GTP-site count = 5
+    site GTPE2_CHANNEL_X0Y3 type=GTPE2_CHANNEL bank=?
+    site GTPE2_CHANNEL_X0Y2 type=GTPE2_CHANNEL bank=?
+    site GTPE2_COMMON_X0Y0 type=GTPE2_COMMON bank=?
+    site GTPE2_CHANNEL_X0Y1 type=GTPE2_CHANNEL bank=?
+    site GTPE2_CHANNEL_X0Y0 type=GTPE2_CHANNEL bank=?
+    A10 PIN_FUNC=MGTPRXN2_216 sites=IPAD_X1Y24
+    A4 PIN_FUNC=MGTPTXN0_216 sites=OPAD_X0Y0
+    A6 PIN_FUNC=MGTPTXN2_216 sites=OPAD_X0Y4
+    A8 PIN_FUNC=MGTPRXN0_216 sites=IPAD_X1Y6
+    B10 PIN_FUNC=MGTPRXP2_216 sites=IPAD_X1Y25
+    B11 PIN_FUNC=MGTAVTT sites=
+    B4 PIN_FUNC=MGTPTXP0_216 sites=OPAD_X0Y1
+    B5 PIN_FUNC=MGTAVTT sites=
+    B6 PIN_FUNC=MGTPTXP2_216 sites=OPAD_X0Y5
+    B7 PIN_FUNC=MGTAVTT sites=
+    B8 PIN_FUNC=MGTPRXP0_216 sites=IPAD_X1Y7
+    B9 PIN_FUNC=MGTAVTT sites=
+    C11 PIN_FUNC=MGTPRXN1_216 sites=IPAD_X1Y12
+    C4 PIN_FUNC=MGTAVTT sites=
+    C5 PIN_FUNC=MGTPTXN1_216 sites=OPAD_X0Y2
+    C7 PIN_FUNC=MGTPTXN3_216 sites=OPAD_X0Y6
+    C8 PIN_FUNC=MGTAVTT sites=
+    C9 PIN_FUNC=MGTPRXN3_216 sites=IPAD_X1Y30
+    D10 PIN_FUNC=MGTAVCC sites=
+    D11 PIN_FUNC=MGTPRXP1_216 sites=IPAD_X1Y13
+    D5 PIN_FUNC=MGTPTXP1_216 sites=OPAD_X0Y3
+    D6 PIN_FUNC=MGTAVCC sites=
+    D7 PIN_FUNC=MGTPTXP3_216 sites=OPAD_X0Y7
+    D9 PIN_FUNC=MGTPRXP3_216 sites=IPAD_X1Y31
+    E10 PIN_FUNC=MGTREFCLK1N_216 sites=IPAD_X1Y17
+    E6 PIN_FUNC=MGTREFCLK0N_216 sites=IPAD_X1Y15
+    E8 PIN_FUNC=MGTAVCC sites=
+    F10 PIN_FUNC=MGTREFCLK1P_216 sites=IPAD_X1Y16
+    F6 PIN_FUNC=MGTREFCLK0P_216 sites=IPAD_X1Y14
+    F7 PIN_FUNC=MGTAVCC sites=
+    F8 PIN_FUNC=MGTRREF_216 sites=
+    F9 PIN_FUNC=MGTAVCC sites=
+J2c A35T GTP/MGT-func ball count = 32
+J2c balls: A10(MGTPRXN2_216) A4(MGTPTXN0_216) A6(MGTPTXN2_216) A8(MGTPRXN0_216) B10(MGTPRXP2_216) B11(MGTAVTT) B4(MGTPTXP0_216) B5(MGTAVTT) B6(MGTPTXP2_216) B7(MGTAVTT) B8(MGTPRXP0_216) B9(MGTAVTT) C11(MGTPRXN1_216) C4(MGTAVTT) C5(MGTPTXN1_216) C7(MGTPTXN3_216) C8(MGTAVTT) C9(MGTPRXN3_216) D10(MGTAVCC) D11(MGTPRXP1_216) D5(MGTPTXP1_216) D6(MGTAVCC) D7(MGTPTXP3_216) D9(MGTPRXP3_216) E10(MGTREFCLK1N_216) E6(MGTREFCLK0N_216) E8(MGTAVCC) F10(MGTREFCLK1P_216) F6(MGTREFCLK0P_216) F7(MGTAVCC) F8(MGTRREF_216) F9(MGTAVCC)
+J3 F10 exists, PIN_FUNC=MGTREFCLK1P_216 BANK=216 sites=IPAD_X1Y16
+J3 F10 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       216
+BUFIO_2_REGION          string  true       TR
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       E10
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       0
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       0
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       1
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       42089
+MIN_DELAY               int     true       41671
+NAME                    string  true       F10
+PIN_FUNC                enum    true       MGTREFCLK1P_216
+PIN_FUNC_COUNT          int     true       1
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J3 E10 exists, PIN_FUNC=MGTREFCLK1N_216 BANK=216 sites=IPAD_X1Y17
+J3 E10 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       216
+BUFIO_2_REGION          string  true       TR
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       F10
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       0
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       0
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       0
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       42608
+MIN_DELAY               int     true       42184
+NAME                    string  true       E10
+PIN_FUNC                enum    true       MGTREFCLK1N_216
+PIN_FUNC_COUNT          int     true       1
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J4 total unique as-built balls = 194
+J4 per-ball fact ledger (group ball -> class detail):
+    dsa_y W7 IO PIN_BANK=34 sites=IOB33S
+    dsa_y Y7 IO PIN_BANK=34 sites=IOB33S
+    dsa_y AB7 IO PIN_BANK=34 sites=IOB33M
+    dsa_y V8 IO PIN_BANK=34 sites=IOB33S
+    dsa_y Y8 IO PIN_BANK=34 sites=IOB33M
+    dsa_y AA8 IO PIN_BANK=34 sites=IOB33M
+    dsa_y AB8 IO PIN_BANK=34 sites=IOB33S
+    dsa_y V9 IO PIN_BANK=34 sites=IOB33M
+    sync_smp_err N17 IO PIN_BANK=14 sites=IOB33M
+    sync_smp_err R2 IO PIN_BANK=34 sites=IOB33S
+    mbx R1 IO PIN_BANK=35 sites=IOB33M
+    mbx B2 IO PIN_BANK=35 sites=IOB33S
+    mbx C2 IO PIN_BANK=35 sites=IOB33M
+    mbx D2 IO PIN_BANK=35 sites=IOB33S
+    mbx B1 IO PIN_BANK=35 sites=IOB33M
+    mbx E1 IO PIN_BANK=35 sites=IOB33M
+    mbx D1 IO PIN_BANK=35 sites=IOB33S
+    mbx F1 IO PIN_BANK=35 sites=IOB33S
+    mbx A1 IO PIN_BANK=35 sites=IOB33S
+    mbx G1 IO PIN_BANK=35 sites=IOB33M
+    mbx J1 IO PIN_BANK=35 sites=IOB33S
+    mbx K1 IO PIN_BANK=35 sites=IOB33M
+    mbx L1 IO PIN_BANK=35 sites=IOB33S
+    mbx M1 IO PIN_BANK=35 sites=IOB33M
+    refclk K18 IO PIN_BANK=15 sites=IOB33M
+    refclk K19 IO PIN_BANK=15 sites=IOB33S
+    gtp_dead_src F10 IPAD PIN_BANK=216 sites=IPAD
+    gtp_dead_src E10 IPAD PIN_BANK=216 sites=IPAD
+    swp_over_cut P17 IO PIN_BANK=14 sites=IOB33S
+    swp_over_cut U2 IO PIN_BANK=34 sites=IOB33M
+    dflash H3 IO PIN_BANK=35 sites=IOB33M
+    dflash K3 IO PIN_BANK=35 sites=IOB33S
+    dflash L3 IO PIN_BANK=35 sites=IOB33M
+    dflash M3 IO PIN_BANK=35 sites=IOB33M
+    dflash N3 IO PIN_BANK=35 sites=IOB33S
+    dflash F4 IO PIN_BANK=35 sites=IOB33
+    dflash L12 NOSITE PIN_FUNC=CCLK_0
+    dflash L12 ERR: 
+    dflash T19 IO PIN_BANK=14 sites=IOB33M
+    dflash P22 IO PIN_BANK=14 sites=IOB33M
+    dflash R22 IO PIN_BANK=14 sites=IOB33S
+    dflash P21 IO PIN_BANK=14 sites=IOB33M
+    dflash R21 IO PIN_BANK=14 sites=IOB33S
+    dds_x R17 IO PIN_BANK=14 sites=IOB33S
+    dds_x U17 IO PIN_BANK=14 sites=IOB33M
+    dds_x V17 IO PIN_BANK=14 sites=IOB33M
+    dds_x W17 IO PIN_BANK=14 sites=IOB33S
+    dds_x R18 IO PIN_BANK=14 sites=IOB33M
+    dds_x T18 IO PIN_BANK=14 sites=IOB33S
+    dds_x Y19 IO PIN_BANK=14 sites=IOB33S
+    dds_x U18 IO PIN_BANK=14 sites=IOB33S
+    dds_x V18 IO PIN_BANK=14 sites=IOB33M
+    dds_x AA18 IO PIN_BANK=14 sites=IOB33M
+    dds_x AB18 IO PIN_BANK=14 sites=IOB33S
+    dds_x P19 IO PIN_BANK=14 sites=IOB33M
+    dds_x V19 IO PIN_BANK=14 sites=IOB33S
+    dds_x W19 IO PIN_BANK=14 sites=IOB33M
+    dds_x AA19 IO PIN_BANK=14 sites=IOB33M
+    dds_x P20 IO PIN_BANK=14 sites=IOB33
+    dds_x T20 IO PIN_BANK=14 sites=IOB33S
+    dds_x U20 IO PIN_BANK=14 sites=IOB33M
+    dds_x R19 IO PIN_BANK=14 sites=IOB33S
+    dds_x AB20 IO PIN_BANK=14 sites=IOB33S
+    dds_x Y22 IO PIN_BANK=14 sites=IOB33S
+    dds_x U21 IO PIN_BANK=14 sites=IOB33S
+    dds_x W21 IO PIN_BANK=14 sites=IOB33M
+    mmcm_ok G4 IO PIN_BANK=35 sites=IOB33S
+    dds_y V2 IO PIN_BANK=34 sites=IOB33S
+    dds_y W2 IO PIN_BANK=34 sites=IOB33M
+    dds_y Y2 IO PIN_BANK=34 sites=IOB33S
+    dds_y AB2 IO PIN_BANK=34 sites=IOB33S
+    dds_y R3 IO PIN_BANK=34 sites=IOB33M
+    dds_y T3 IO PIN_BANK=34 sites=IOB33
+    dds_y T4 IO PIN_BANK=34 sites=IOB33S
+    dds_y U3 IO PIN_BANK=34 sites=IOB33M
+    dds_y V3 IO PIN_BANK=34 sites=IOB33S
+    dds_y Y3 IO PIN_BANK=34 sites=IOB33M
+    dds_y AA3 IO PIN_BANK=34 sites=IOB33S
+    dds_y AB3 IO PIN_BANK=34 sites=IOB33M
+    dds_y W4 IO PIN_BANK=34 sites=IOB33S
+    dds_y Y4 IO PIN_BANK=34 sites=IOB33M
+    dds_y AA4 IO PIN_BANK=34 sites=IOB33S
+    dds_y T5 IO PIN_BANK=34 sites=IOB33M
+    dds_y U5 IO PIN_BANK=34 sites=IOB33S
+    dds_y V5 IO PIN_BANK=34 sites=IOB33S
+    dds_y V4 IO PIN_BANK=34 sites=IOB33M
+    dds_y R6 IO PIN_BANK=34 sites=IOB33M
+    dds_y U7 IO PIN_BANK=34 sites=IOB33
+    dds_y U6 IO PIN_BANK=34 sites=IOB33M
+    dds_y W6 IO PIN_BANK=34 sites=IOB33M
+    profile_cut V20 IO PIN_BANK=14 sites=IOB33S
+    profile_cut W20 IO PIN_BANK=14 sites=IOB33S
+    profile_cut AA20 IO PIN_BANK=14 sites=IOB33M
+    profile_cut AB5 IO PIN_BANK=34 sites=IOB33S
+    profile_cut AA5 IO PIN_BANK=34 sites=IOB33M
+    profile_cut W5 IO PIN_BANK=34 sites=IOB33S
+    drover_cut T21 IO PIN_BANK=14 sites=IOB33M
+    drover_cut T6 IO PIN_BANK=34 sites=IOB33S
+    jtag V12 NOSITE PIN_FUNC=TCK_0
+    jtag V12 ERR: 
+    jtag T13 NOSITE PIN_FUNC=TMS_0
+    jtag T13 ERR: 
+    jtag R13 NOSITE PIN_FUNC=TDI_0
+    jtag R13 ERR: 
+    jtag U13 NOSITE PIN_FUNC=TDO_0
+    jtag U13 ERR: 
+    rf_enable K2 IO PIN_BANK=35 sites=IOB33M
+    sense P2 IO PIN_BANK=35 sites=IOB33M
+    sense F3 IO PIN_BANK=35 sites=IOB33M
+    sense E3 IO PIN_BANK=35 sites=IOB33S
+    sense G3 IO PIN_BANK=35 sites=IOB33S
+    sense E2 IO PIN_BANK=35 sites=IOB33M
+    sense G2 IO PIN_BANK=35 sites=IOB33S
+    sense H2 IO PIN_BANK=35 sites=IOB33M
+    sense J2 IO PIN_BANK=35 sites=IOB33S
+    Y_J22 K14 IO PIN_BANK=15 sites=IOB33S
+    Y_J22 H14 IO PIN_BANK=15 sites=IOB33S
+    Y_J22 E14 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 C14 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 G16 IO PIN_BANK=15 sites=IOB33S
+    Y_J22 E16 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 B16 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 M15 IO PIN_BANK=15 sites=IOB33M
+    Y_J22 J15 IO PIN_BANK=15 sites=IOB33M
+    Y_J22 G15 IO PIN_BANK=15 sites=IOB33M
+    Y_J22 D15 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 B15 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 G13 IO PIN_BANK=15 sites=IOB33S
+    Y_J22 A13 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 C13 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 K13 IO PIN_BANK=15 sites=IOB33M
+    Y_J22 H13 IO PIN_BANK=15 sites=IOB33M
+    Y_J22 J14 IO PIN_BANK=15 sites=IOB33M
+    Y_J22 F14 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 D14 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 A14 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 F16 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 D16 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 A16 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 L15 IO PIN_BANK=15 sites=IOB33S
+    Y_J22 H15 IO PIN_BANK=15 sites=IOB33S
+    Y_J22 F15 IO PIN_BANK=16 sites=IOB33
+    Y_J22 C15 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 A15 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 B17 IO PIN_BANK=16 sites=IOB33M
+    Y_J22 E17 IO PIN_BANK=16 sites=IOB33S
+    Y_J22 L14 IO PIN_BANK=15 sites=IOB33M
+    Y_J22 F13 IO PIN_BANK=16 sites=IOB33M
+    pdclk Y18 IO PIN_BANK=14 sites=IOB33M
+    pdclk R4 IO PIN_BANK=34 sites=IOB33M
+    dds_spi AB21 IO PIN_BANK=14 sites=IOB33M
+    dds_spi AB6 IO PIN_BANK=34 sites=IOB33S
+    dds_spi Y21 IO PIN_BANK=14 sites=IOB33M
+    dds_spi Y6 IO PIN_BANK=34 sites=IOB33M
+    dds_spi AA21 IO PIN_BANK=14 sites=IOB33S
+    dds_spi AA6 IO PIN_BANK=34 sites=IOB33S
+    dds_spi W9 IO PIN_BANK=34 sites=IOB33M
+    dds_spi Y9 IO PIN_BANK=34 sites=IOB33S
+    dsa_x R16 IO PIN_BANK=14 sites=IOB33S
+    dsa_x P16 IO PIN_BANK=14 sites=IOB33M
+    dsa_x P15 IO PIN_BANK=14 sites=IOB33M
+    dsa_x N15 IO PIN_BANK=14 sites=IOB33
+    dsa_x R14 IO PIN_BANK=14 sites=IOB33S
+    dsa_x P14 IO PIN_BANK=14 sites=IOB33M
+    dsa_x N14 IO PIN_BANK=14 sites=IOB33S
+    dsa_x N13 IO PIN_BANK=14 sites=IOB33M
+    X_J24 B20 IO PIN_BANK=16 sites=IOB33M
+    X_J24 D20 IO PIN_BANK=16 sites=IOB33M
+    X_J24 G20 IO PIN_BANK=15 sites=IOB33S
+    X_J24 J20 IO PIN_BANK=15 sites=IOB33M
+    X_J24 L19 IO PIN_BANK=15 sites=IOB33M
+    X_J24 A18 IO PIN_BANK=16 sites=IOB33M
+    X_J24 M20 IO PIN_BANK=15 sites=IOB33S
+    X_J24 A19 IO PIN_BANK=16 sites=IOB33S
+    X_J24 D19 IO PIN_BANK=16 sites=IOB33S
+    X_J24 F19 IO PIN_BANK=16 sites=IOB33M
+    X_J24 F18 IO PIN_BANK=16 sites=IOB33M
+    X_J24 B22 IO PIN_BANK=16 sites=IOB33S
+    X_J24 D22 IO PIN_BANK=16 sites=IOB33S
+    X_J24 E22 IO PIN_BANK=16 sites=IOB33M
+    X_J24 H22 IO PIN_BANK=15 sites=IOB33S
+    X_J24 J22 IO PIN_BANK=15 sites=IOB33M
+    X_J24 A21 IO PIN_BANK=16 sites=IOB33S
+    X_J24 C20 IO PIN_BANK=16 sites=IOB33S
+    X_J24 F20 IO PIN_BANK=16 sites=IOB33S
+    X_J24 H20 IO PIN_BANK=15 sites=IOB33M
+    X_J24 L20 IO PIN_BANK=15 sites=IOB33S
+    X_J24 N19 IO PIN_BANK=15 sites=IOB33S
+    X_J24 B18 IO PIN_BANK=16 sites=IOB33S
+    X_J24 N20 IO PIN_BANK=15 sites=IOB33M
+    X_J24 C19 IO PIN_BANK=16 sites=IOB33S
+    X_J24 E19 IO PIN_BANK=16 sites=IOB33M
+    X_J24 H19 IO PIN_BANK=15 sites=IOB33S
+    X_J24 E18 IO PIN_BANK=16 sites=IOB33S
+    X_J24 C22 IO PIN_BANK=16 sites=IOB33M
+    X_J24 J19 IO PIN_BANK=15 sites=IOB33M
+    X_J24 G22 IO PIN_BANK=16 sites=IOB33S
+    X_J24 K22 IO PIN_BANK=15 sites=IOB33S
+    X_J24 B21 IO PIN_BANK=16 sites=IOB33M
+J4 SUMMARY: IO=187 IPAD=2 GTP=0 NOSITE=5 MISSING=0
+J4 MISSING list: 
+J4 NOSITE list (GND/VCC/NC/dedicated-cfg candidates): dflash/L12 jtag/V12 jtag/T13 jtag/R13 jtag/U13
+J4 GTP-touch list: 
+J4 IPAD list: gtp_dead_src(pf=F10) gtp_dead_src(pf=E10)
+J6 duplicate-ball report: see DUP lines above (0 expected)
+J5 J19 BANK=15 IS_CLK_CAPABLE=1 IS_GLOBAL_CLK=0
+J5 J19 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       15
+BUFIO_2_REGION          string  true       LT
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       H19
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       1
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       1
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       1
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       91014
+MIN_DELAY               int     true       90108
+NAME                    string  true       J19
+PIN_FUNC                enum    true       IO_L12P_T1_MRCC_15
+PIN_FUNC_COUNT          int     true       2
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J5 B17 BANK=16 IS_CLK_CAPABLE=1 IS_GLOBAL_CLK=0
+J5 B17 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       16
+BUFIO_2_REGION          string  true       LT
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       B18
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       1
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       1
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       1
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       91793
+MIN_DELAY               int     true       90880
+NAME                    string  true       B17
+PIN_FUNC                enum    true       IO_L11P_T1_SRCC_16
+PIN_FUNC_COUNT          int     true       2
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J5 K18 BANK=15 IS_CLK_CAPABLE=1 IS_GLOBAL_CLK=0
+J5 K18 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       15
+BUFIO_2_REGION          string  true       LB
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       K19
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       1
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       1
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       1
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       73239
+MIN_DELAY               int     true       72510
+NAME                    string  true       K18
+PIN_FUNC                enum    true       IO_L13P_T2_MRCC_15
+PIN_FUNC_COUNT          int     true       2
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J5 K19 BANK=15 IS_CLK_CAPABLE=1 IS_GLOBAL_CLK=0
+J5 K19 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       15
+BUFIO_2_REGION          string  true       LB
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       K18
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       1
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       1
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       0
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       75126
+MIN_DELAY               int     true       74378
+NAME                    string  true       K19
+PIN_FUNC                enum    true       IO_L13N_T2_MRCC_15
+PIN_FUNC_COUNT          int     true       2
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J5 Y18 BANK=14 IS_CLK_CAPABLE=1 IS_GLOBAL_CLK=0
+J5 Y18 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       14
+BUFIO_2_REGION          string  true       LB
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       Y19
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       1
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       1
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       1
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       91940
+MIN_DELAY               int     true       91025
+NAME                    string  true       Y18
+PIN_FUNC                enum    true       IO_L13P_T2_MRCC_14
+PIN_FUNC_COUNT          int     true       2
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J5 R4 BANK=34 IS_CLK_CAPABLE=1 IS_GLOBAL_CLK=0
+J5 R4 report_property:
+Property                Type    Read-only  Value
+BANK                    string  true       34
+BUFIO_2_REGION          string  true       BR
+CLASS                   string  true       package_pin
+DIFF_PAIR_PIN           string  true       T4
+IS_BONDED               bool    true       1
+IS_CLK_CAPABLE          bool    true       1
+IS_DIFFERENTIAL         bool    true       1
+IS_GENERAL_PURPOSE      bool    true       1
+IS_GLOBAL_CLK           bool    true       0
+IS_LOW_CAP              bool    true       0
+IS_MASTER               bool    true       1
+IS_USED                 bool    true       0
+IS_VREF                 bool    true       0
+IS_VRN                  bool    true       0
+IS_VRP                  bool    true       0
+MAX_DELAY               int     true       97046
+MIN_DELAY               int     true       96080
+NAME                    string  true       R4
+PIN_FUNC                enum    true       IO_L13P_T2_MRCC_34
+PIN_FUNC_COUNT          int     true       2
+PIN_RESTRICTIONS        string  true       
+PKGPIN_BYTEGROUP_INDEX  int     true       0
+PKGPIN_NIBBLE_INDEX     int     true       0
+J7 parts(xc7a50tfgg484*) count=4 list=xc7a50tfgg484-1 xc7a50tfgg484-2 xc7a50tfgg484-2L xc7a50tfgg484-3
+J7 using part B = xc7a50tfgg484-1 (A50T as-fabbed V10 对照)
+J7 A50T GTP-site count = 5
+    site GTPE2_CHANNEL_X0Y3 type=GTPE2_CHANNEL bank=?
+    site GTPE2_CHANNEL_X0Y2 type=GTPE2_CHANNEL bank=?
+    site GTPE2_COMMON_X0Y0 type=GTPE2_COMMON bank=?
+    site GTPE2_CHANNEL_X0Y1 type=GTPE2_CHANNEL bank=?
+    site GTPE2_CHANNEL_X0Y0 type=GTPE2_CHANNEL bank=?
+J7 A50T GTP/MGT-func ball count = 32
+J7 balls: A10(MGTPRXN2_216) A4(MGTPTXN0_216) A6(MGTPTXN2_216) A8(MGTPRXN0_216) B10(MGTPRXP2_216) B11(MGTAVTT) B4(MGTPTXP0_216) B5(MGTAVTT) B6(MGTPTXP2_216) B7(MGTAVTT) B8(MGTPRXP0_216) B9(MGTAVTT) C11(MGTPRXN1_216) C4(MGTAVTT) C5(MGTPTXN1_216) C7(MGTPTXN3_216) C8(MGTAVTT) C9(MGTPRXN3_216) D10(MGTAVCC) D11(MGTPRXP1_216) D5(MGTPTXP1_216) D6(MGTAVCC) D7(MGTPTXP3_216) D9(MGTPRXP3_216) E10(MGTREFCLK1N_216) E6(MGTREFCLK0N_216) E8(MGTAVCC) F10(MGTREFCLK1P_216) F6(MGTREFCLK0P_216) F7(MGTAVCC) F8(MGTRREF_216) F9(MGTAVCC)
+=== DONE (facts only; pass/fail adjudication by FPGA-IMPL on log) ===
