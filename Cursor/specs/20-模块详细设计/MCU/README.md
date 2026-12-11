@@ -9,7 +9,7 @@
 | 根 | （总体册） | **改型平移**〔根级先行·本批 v0.1 落树〕 | BL 与 FW 软件架构与总体设计 **v1.3.18** | 双镜像/BL-APP 职责切分/A-01~A-07 交权/HAL 分层/身份 HW_REV/板级硬线交权＋**MDR 增量七项**（MCU_STAT_1 直驱/阵装载两腿/FUSE 采集/PART_CFG 回装/T_MERGE/E-5/UPG 容器解析） |
 | `BL-引导加载/` | **MCU-BL** | 待平移（底座对·下一批） | MCU-BL 引导加载 v0.20 | 引导决策/IAP 写盘/USB AHP 精简升包会话（A-03 RS485 腿裁）/FPGA-APP FORCE+SEL 写槽编排（A-01 方案甲）/Golden 门闩 B-05 |
 | `HAL-可移植封装/` | **MCU-HAL** | 待平移（底座对·下一批） | MCU-HAL 可移植封装 v0.19 | `aodf_hal_*.h` 稳定头/`port/gd32f30x`＋`port/stub`/BL 子集（clk/gpio/tick/wdt/flash/usb/spi/ADC/UniqueID）/SPI 7.5 MHz 上限 8 MHz |
-| `00-启动与板级服务/` | **MCU-BRD** | 待平移 | MCU-BRD 板级与板级服务 v1.12 | APP bring-up/看门狗/日志排水/**MCU_STAT_1 直驱/PART_CFG 回装/`PA_PSU_RC` OC/`FUSE_24V_OK_X/Y` 采集/LMK04832 配钟**/身份装载 §15 |
+| `00-启动与板级服务/` | **MCU-BRD** | 待平移 | MCU-BRD 板级与板级服务 v1.12 | APP bring-up/看门狗/日志排水/**MCU_STAT_1 直驱/PART_CFG 回装/`PA_PSU_RC` OC〔FT 纯开漏〕/FUSE 状态汇采〔MBX 0x007F·非 GPIO〕/LMK04832 配钟**/身份装载 §15 |
 | `01-DDS启动配置/` | **MCU-DCFG（已取消）** | **废止占位·登记照抄** | 2026-10-01 REV（DCFG 取消·SPI_BOOT 归 FPGA＝本仓 FPGA-DD 01 册 `fpga_dds_spi_boot` 同构） | 仅 README 废止说明·不得开篇/开码 |
 | `02-补偿阵持久化与标定数据/` | **MCU-ARR**（**旧 MCU-LUT 改型更名**） | 待平移（改型） | MCU-LUT LUT与标定转发 v0.7 | 点列 LUT/图元转发**裁除**→**补偿阵持久化腿**（S-ARR 借道回写＋`T_MERGE` 合并防抖＋对账链〔写后读回＋重启 `ARR_VER` 对账〕）＋标定数据面；真源＝ICD-STOR v0.7 §6 流程编排主真源 |
 | `03-主机协议/` | **MCU-HOST** | 待平移（改型＋GH 人格新写章） | MCU-HOST 主机协议 v1.10 | USB CDC 文本词表（GH 人格 **L0 八词＋L1 六词**·MDR-24 分层红线·**L2 永不入 CDC**）＋Modbus **FC03/FC16 自有页**（写域白名单）＋AHP Bulk 命令族＋会话令牌（`ENTER_MAINT`·GAP 5 s）＋`cal_stale`/`CAL_ACK 0x0032`；**RS485/双从站裁**〔拍板⑦〕；MAP_VER **0x0201**·VID 0x1209/PID 0xA0E0 |
