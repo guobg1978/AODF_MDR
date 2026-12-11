@@ -82,6 +82,7 @@ module fpga_mbx_reg_file
   input  logic        dbg_ok_i,
   input  logic [15:0] dbg_err_i,
   input  logic [63:0] dbg_rdata_i,
+  output logic        dbg_active_o,          // 门闩生效电平（dbg_en_q·dbg_proxy 强制退调监视＋01 册 dbg_en 直通）
   // ---- 命令请求出（DD §6.1）----
   output logic        req_maint,
   output logic        allow_recover,
@@ -147,6 +148,7 @@ module fpga_mbx_reg_file
   logic [15:0] dbg_target_q, dbg_addr_hi_q, dbg_addr_lo_q, dbg_len_q;
   logic [15:0] dbg_status_q, dbg_err_q;
   logic        dbg_en_q;
+  logic        dbg_rej_q;    // 拒绝进入粘滞（ICD D-03·DBG_STATE=2 承旧语义）
   logic [15:0] dbg_data0_q, dbg_data1_q, dbg_data2_q, dbg_data3_q;
   // 写路径 FSM
   logic [15:0] wr_addr_q;
@@ -403,7 +405,7 @@ module fpga_mbx_reg_file
       ADDR_CNT_CHIRP_OOW:      rd_word = cnt_chirp_oow_q;
       ADDR_CNT_CPW_CODE0:      rd_word = cnt_cpw_code0_q;
       ADDR_DBG_EN:             rd_word = {15'h0, dbg_en_q};
-      ADDR_DBG_STATE:          rd_word = {15'h0, dbg_en_q};      // DBG_STATE 值编码随 dbg_proxy 轮对表
+      ADDR_DBG_STATE:          rd_word = dbg_en_q ? 16'd1 : (dbg_rej_q ? 16'd2 : 16'd0); // ICD 四值编码·忙 3 沿旧未实现（STATUS=1 承担执行中指示·申报面）
       ADDR_DBG_TARGET:         rd_word = dbg_target_q;
       ADDR_DBG_ADDR_HI:        rd_word = dbg_addr_hi_q;
       ADDR_DBG_ADDR_LO:        rd_word = dbg_addr_lo_q;
@@ -479,6 +481,7 @@ module fpga_mbx_reg_file
       hb_cnt_q <= 16'h0; fuse_sense_q <= 2'b00;
       dbg_target_q <= 16'h0; dbg_addr_hi_q <= 16'h0; dbg_addr_lo_q <= 16'h0;
       dbg_len_q <= 16'h0; dbg_status_q <= 16'h0; dbg_err_q <= 16'h0; dbg_en_q <= 1'b0;
+      dbg_rej_q <= 1'b0;
       dbg_data0_q <= 16'h0; dbg_data1_q <= 16'h0; dbg_data2_q <= 16'h0; dbg_data3_q <= 16'h0;
       pair_lo_q <= 16'h0; pair_pend_q <= 1'b0;
       clr_fault_pend_q <= 1'b0;
@@ -580,13 +583,16 @@ module fpga_mbx_reg_file
               // 进调试门闩（DD §4.4）：门闩字＋已消隐＋DF_REQ 低＋仅 DEBUG 态＋非借道占用
               if ((fpga_state == ST_DEBUG) && global_mute && !df_req_level &&
                   (own_code != OWN_MCU_FLASH)) begin
-                dbg_en_q <= 1'b1;
+                dbg_en_q  <= 1'b1;
+                dbg_rej_q <= 1'b0;
               end else begin
-                dbg_en_q <= 1'b0;
+                dbg_en_q  <= 1'b0;
+                dbg_rej_q <= 1'b1;                               // 拒绝进入（ICD D-03·DBG_STATE=2·承旧）
                 err_flags_q[ERRFL_BIT_DEBUG_REJECT] <= 1'b1;
               end
             end else begin
-              dbg_en_q <= 1'b0;                                  // 非门闩字写＝退出调试
+              dbg_en_q  <= 1'b0;                                 // 非门闩字写＝退出调试
+              dbg_rej_q <= 1'b0;
             end
           end
           ADDR_DBG_TARGET:  dbg_target_q <= ww;
@@ -669,11 +675,15 @@ module fpga_mbx_reg_file
       end
 
       // 强制退调试（DD §4.4）：DF_REQ 高／OWN_MCU_FLASH
-      if (dbg_en_q && (df_req_level || (own_code == OWN_MCU_FLASH))) dbg_en_q <= 1'b0;
+      if (dbg_en_q && (df_req_level || (own_code == OWN_MCU_FLASH))) begin
+        dbg_en_q  <= 1'b0;                                   // 强制退调试（DD §4.4·互斥硬规则）
+        dbg_rej_q <= 1'b0;
+      end
     end
   end
 
   // ---- 输出组（工作寄存器直通 assign·组内同拍同源零撕裂）----
+  assign dbg_active_o   = dbg_en_q;
   assign mdr_ctrl_mode  = ctrl_mode_q;
   assign soft_ftw_x     = soft_ftw_x_q[19:0];
   assign soft_ftw_y     = soft_ftw_y_q[19:0];
