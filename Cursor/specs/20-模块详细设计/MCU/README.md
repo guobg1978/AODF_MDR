@@ -9,7 +9,7 @@
 | 根 | （总体册） | **改型平移**〔根级先行·本批 v0.1 落树〕 | BL 与 FW 软件架构与总体设计 **v1.3.18** | 双镜像/BL-APP 职责切分/A-01~A-07 交权/HAL 分层/身份 HW_REV/板级硬线交权＋**MDR 增量七项**（MCU_STAT_1 直驱/阵装载两腿/FUSE 采集/PART_CFG 回装/T_MERGE/E-5/UPG 容器解析） |
 | `BL-引导加载/` | **MCU-BL** | **已落树·v0.1**〔底座对·本批 2026-12-11〕 | MCU-BL 引导加载 **v0.28**（1047 行·B-01～B-07 全关） | 引导决策/IAP 写盘/USB AHP 精简升包会话（A-03 RS485 腿裁）/FPGA-APP FORCE+SEL 写槽编排（A-01 方案甲）/Golden 门闩 B-05；**MAP_VER 改钉 0x0201/FWDGT 统一参数制/K1-PC13 锁** |
 | `HAL-可移植封装/` | **MCU-HAL** | **已落树·v0.1**〔底座对·本批 2026-12-11〕 | MCU-HAL 可移植封装 **v0.20**（480 行·H-01～H-05 全关） | `aodf_hal_*.h` 稳定头/`port/gd32f30x`＋`port/stub`/BL 子集（clk/gpio/tick/wdt/flash/usb/spi/ADC/UniqueID·uart 腿裁）/SPI 7.5 MHz 上限 8 MHz（SPI2）；uart 保留＝APP 工厂调试串口腿（SYS-69） |
-| `00-启动与板级服务/` | **MCU-BRD** | 待平移 | MCU-BRD 板级与板级服务 v1.12 | APP bring-up/看门狗/日志排水/**MCU_STAT_1 直驱/PART_CFG 回装/`PA_PSU_RC` OC〔FT 纯开漏〕/FUSE 状态汇采〔MBX 0x007F·非 GPIO〕/LMK04832 配钟**/身份装载 §15 |
+| `00-启动与板级服务/` | **MCU-BRD** | **已落树·v0.1**〔BRD 卷批·本批 2026-12-11〕 | MCU-BRD 板级与板级服务 **v1.22**（475 行·BRD-01～09 全关·〔初登记 v1.12 系旧数据·勘正〕） | APP bring-up/看门狗〔**FWDGT 同参制 2000 ms**·`P_T_WDT_APP` 500→2000 勘正〕/日志排水/**MCU_STAT_1 直驱〔§6.2 指针〕/PART_CFG 回装〔§6.2〕/`PA_PSU_RC` OC〔**PB1**·FT 纯开漏·上拉 6V_SYS〕/FUSE 状态汇采〔MBX 0x007F·`V24_SENSE`=PA5〕/LMK04832 配钟〔§6.2〕**/身份装载 §15（HW-DD 回填锚） |
 | `01-DDS启动配置/` | **MCU-DCFG（已取消）** | **废止占位·登记照抄** | 2026-10-01 REV（DCFG 取消·SPI_BOOT 归 FPGA＝本仓 FPGA-DD 01 册 `fpga_dds_spi_boot` 同构） | 仅 README 废止说明·不得开篇/开码 |
 | `02-补偿阵持久化与标定数据/` | **MCU-ARR**（**旧 MCU-LUT 改型更名**） | 待平移（改型） | MCU-LUT LUT与标定转发 v0.7 | 点列 LUT/图元转发**裁除**→**补偿阵持久化腿**（S-ARR 借道回写＋`T_MERGE` 合并防抖＋对账链〔写后读回＋重启 `ARR_VER` 对账〕）＋标定数据面；真源＝ICD-STOR v0.7 §6 流程编排主真源 |
 | `03-主机协议/` | **MCU-HOST** | 待平移（改型＋GH 人格新写章） | MCU-HOST 主机协议 v1.10 | USB CDC 文本词表（GH 人格 **L0 八词＋L1 六词**·MDR-24 分层红线·**L2 永不入 CDC**）＋Modbus **FC03/FC16 自有页**（写域白名单）＋AHP Bulk 命令族＋会话令牌（`ENTER_MAINT`·GAP 5 s）＋`cal_stale`/`CAL_ACK 0x0032`；**RS485/双从站裁**〔拍板⑦〕；MAP_VER **0x0201**·VID 0x1209/PID 0xA0E0 |
@@ -30,7 +30,7 @@
 
 每卷＝**DD 正文＋设计 FMEA**（旧卷带设计 FMEA v0.1 随卷改型平移）＋**断言清单**（MCU 栈新立·编号制沿旧模块前缀制）三件 `.md`；联仿面＝宿主 pytest 栈（A-07 方案乙）＋假 FPGA 桩·与 W5 oracle TC 台账挂接（TC 真源制）。器件资料与工程原件**不迁**（旧仓只读锚）。
 
-> **状态注（底座对批 2026-12-11 更新）**：九卷夹骨架已立（`00/01/02/03/04/05/06/BL/HAL` 各夹 `README.md` 在位）——`01-DDS启动配置/README.md`＝**废止说明定稿**（DCFG 取消登记照抄·唯一允许文件·勿再新增 `DD_MCU-DCFG-*`）；**BL/HAL 两夹已替换为本仓版**（v0.1 三件套已落·断言清单 ABL/AHL 落 30-测试 树）；其余六夹（00/02/03/04/05/06）README＝**占位骨架**（主名/批次序/旧册锚/改型面·随各卷平移批替换为本仓版＋DD＋三件套同批落树）。
+> **状态注（BRD 卷批 2026-12-11 更新）**：九卷夹骨架已立（`00/01/02/03/04/05/06/BL/HAL` 各夹 `README.md` 在位）——`01-DDS启动配置/README.md`＝**废止说明定稿**（DCFG 取消登记照抄·唯一允许文件·勿再新增 `DD_MCU-DCFG-*`）；**BL/HAL/00 三夹已替换为本仓版**（v0.1 三件套已落·断言清单 ABL/AHL/ABRD 落 30-测试 树）；其余五夹（02/03/04/05/06）README＝**占位骨架**（主名/批次序/旧册锚/改型面·随各卷平移批替换为本仓版＋DD＋三件套同批落树）。
 
 ## 开码消费方
 
