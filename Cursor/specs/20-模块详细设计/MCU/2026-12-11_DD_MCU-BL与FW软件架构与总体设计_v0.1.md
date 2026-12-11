@@ -1,6 +1,6 @@
 # DD · MCU Bootloader（BL）与 Application（FW）软件架构与总体设计（MDR 流模式）
 
-日期：2026-12-11 · **版本 v0.2**（本仓文内版本独立链 v0.1 起·v0.2＝硬件实证勘正批） · 类型：`DD` / 架构开篇  
+日期：2026-12-11 · **版本 v0.3**（本仓文内版本独立链 v0.1 起·v0.3＝ARR 卷批 PART_CFG 回装措辞消歧〔两处·随 ARR 卷批 2026-12-12〕·v0.2＝硬件实证勘正批） · 类型：`DD` / 架构开篇  
 栈：**MCU**（器件 **GD32F303RCT6**·LQFP64 / 256 KiB Flash / 48 KiB SRAM·ARCH v0.9 §11 承袭）  
 票：**MCU-DD-01**（NA 自办〔拍板㉗ 三栈 DD 执笔制〕·出口门禁 G4-MCU＝MCU-DD 冻结·冻结不闭票）  
 底稿＝旧仓改型平移：`旧仓 Cursor/specs/20-模块详细设计/MCU/2026-09-30_DD_MCU-BL与FW软件架构与总体设计_v0.1.md`（**文内 v1.3.18**·590 行·A-01～A-07 全冻·G0 通过）@1deaba9 只读锚——**结构与结论面逐字承接＋MDR 改型**（改型面逐条见下方「MDR 改型总账」；旧修订史 0.1→1.3.18 全量 append 承接见 §13）  
@@ -177,7 +177,7 @@ flowchart TD
 | APP 请求 | APP 写共享魔数后软复位 / 看门狗复位 |
 | APP 无效 | 空片、CRC 失败、栈指针非法 |
 
-【MDR 随注】APP bring-up 链（BRD）次序＝时钟确认→看门狗→外设→**PART_CFG 回装**（超时窗/功率上限/频窗/`PROT_EN` 等·ICD-STOR §4）→邮箱 INIT 期观测（`FPGA_STATE=5=INIT`·就绪位 0 写拒）→**就绪位 1 后拉高 `MCU_STAT_1`**（boot 完成口径·MBX §4a/00 册 v0.9）→业务循环。GOLDEN_MAINT 期＝MCU_STAT_1 保持低（两比特流不同时运行·Golden 轻量邮箱禁混读·MBX §4a）。
+【MDR 随注】APP bring-up 链（BRD）次序＝时钟确认→看门狗→外设→**PART_CFG 回装观测**（字段族＝超时窗/功率上限/频窗/`PROT_EN` 等〔ICD-STOR §4〕·**回装执行＝FPGA `fpga_arr_load` boot 自主**〔STOR §3 序 4 冻面·拍板⑳ 同族·MCU 零参与〕·MCU 面＝`MDR_STAT` bit10 兜底观测＋字段旁证·回写腿归 MCU-ARR〔v0.3 措辞消歧·原「PART_CFG 回装」系执行主体歧义源·详 MCU-ARR 卷总账 #13〕）→邮箱 INIT 期观测（`FPGA_STATE=5=INIT`·就绪位 0 写拒）→**就绪位 1 后拉高 `MCU_STAT_1`**（boot 完成口径·MBX §4a/00 册 v0.9）→业务循环。GOLDEN_MAINT 期＝MCU_STAT_1 保持低（两比特流不同时运行·Golden 轻量邮箱禁混读·MBX §4a）。
 
 ---
 
@@ -339,7 +339,7 @@ flowchart TB
 | `RF_FB_EN` | 主机经 MCU 写入邮箱 `0x0078`（ICD-MBX 公共底座·出厂默认 `0x0003` 前后向全开）＋`PART_CFG` 掉电保持语义（ICD-STOR §4）；本册不另定字节 |
 | **`MCU_STAT_1` 直驱**（MDR 新增） | MCU 单 IO 直驱（双缓冲→两座 pin64·**非 FPGA 出脚**）；**就绪位 1 后拉高**＝boot 完成口径；复位/高阻期板级下拉保持低；GOLDEN_MAINT 期保持低 | 
 | **`FUSE_24V_OK_X/Y` 状态汇采**（MDR 新增·v0.2 勘正） | **MCU 不直采板级硬线**——V20 实证 `FUSE_24V_OK_X`＝U1.E2+U53.1+RP10.3／`FUSE_24V_OK_Y`＝U1.G2+U53.7+RP10.1·**均无 MCU GPIO 连线**（2026-12-11 原理图 Sheet 11/18）：分轴熔断活态经 **MBX `0x007F FUSE_SENSE`**（只读非锁存·ICD-MBX v0.14／FPGA-DD 05 册 §7.3.1a）入 MON；母线电压＝自身 ADC `24V_SENSE_ADC`（PA5）直采；MON 汇总 SYS-24 使能联锁链（六项之一）——**MCU-BRD 禁写 `FUSE_24V_OK_X/Y` GPIO 初始化**（板上无此引脚） |
-| **配置回装**（MDR 新增） | boot 期 PART_CFG-MDR 12 字段→MDR 页回装（超时窗 30..3600 s/功率上限/频窗/`PROT_EN`）；安全侧默认兜底；回装完成前不视为就绪 |
+| **配置回装**（MDR 新增） | **回装执行＝FPGA boot 自主**（`fpga_arr_load` 顺带读 PART_CFG-MDR 12 字段→MDR 页初始化·ICD-STOR §3 序 4/§4 冻面）；校验败/擦除态→构建默认兜底＋`MDR_STAT` bit10 观测〔拍板㉛〕；MCU 面＝S-CFG 回写腿（`T_MERGE`）＋观测（MCU-ARR 卷·v0.3 消歧） |
 | ARCH 交权 | 整机就绪/允许/失电失锁矩阵真源 **ARCH v0.9**；MCU 侧实现不得另写第二套整机状态叙事 |
 
 详设：MCU-BRD · MCU-MBX · HW-DD 册（`specs/20-模块详细设计/HW/`）。
@@ -545,6 +545,7 @@ BL 内：**单线程状态机**（空闲 / 收包 / 编程 / 校验 / 跳转 / �
 
 | 版本 | 说明 |
 | --- | --- |
+| **v0.3** | 2026-12-12：**ARR 卷批 PART_CFG 回装措辞消歧**（票 MCU-DD-01 ARR 轮随批·文面勘正零语义新增）——行 180 bring-up 链「**PART_CFG 回装**」→「**PART_CFG 回装观测**」（**回装执行＝FPGA `fpga_arr_load` boot 自主**〔ICD-STOR §3 序 4/§4 冻面·拍板⑳ 同族〕·MCU 面＝`MDR_STAT` bit10 兜底观测＋字段旁证·回写腿归 MCU-ARR）＋§配置回装表行同步（回装执行＝FPGA boot 自主·校验败→构建默认＋bit10·MCU＝S-CFG 回写腿＋观测）——原措辞「PART_CFG 回装」未分执行主体·系 impl 期双实现歧义源·消歧防双真源（详 MCU-ARR DD 总账 #13）。 |
 | **v0.2** | 2026-12-11：**硬件实证勘正批**（票 MCU-DD-01·用户四点核对〔两条必修冲突＋两条工程约定〕·对照 2026-12-11 V20 原理图 Sheet 11/18）——①**`FUSE_24V_OK_X/Y` 交权口径勘正**＝MCU 不直采板级硬线（V20 无 MCU GPIO 连线·X＝U1.E2+U53.1+RP10.3／Y＝U1.G2+U53.7+RP10.1）：熔断前母线自身 ADC `24V_SENSE_ADC`（U30.22/PA5）直采＋熔断后分轴活态读 **MBX `0x007F FUSE_SENSE`**（bit0/1＝fuse_ok_x/y·只读非锁存·ICD-MBX v0.14／FPGA-DD 05 册 §7.3.1a）——文首总账/§1.1/§5.6〔新增分轴熔断活态行〕/§5.9/§12.3 五处对齐＋**MCU-BRD 禁写该二网 GPIO 初始化**②**`PA_PSU_RC` 上拉轨勘正**＝3V3_DIG→**6V_SYS（R216 22K）**〔Sheet 18·链路 R220 10K→Q6 MMBT3904→Q5 AO3401〕＋板上标注「OD, Low => 24V on」极性确认与本册 100% 吻合＋**PB1 必须配 5V 容忍（FT）纯开漏**（关内部上拉·防向 3V3_MCU 倒灌）③**§4 强制 BOOT 硬件映射钉死**＝K1→PC13 `FORCE_MCU_BL` 低有效；与 BOOT0（U30.60·R87 10K 下拉·仅出厂串口 ISP 救砖）分家；K2→NRST＝复位键非 BOOT 语义（MCU-BL 详设锁死）④**§6 看门狗 FWDGT 统一参数制新钉**（拟案 2 s·终值 BL/BRD 详设钉）＝BL 跳转前喂满一次＋APP `main` 首行立即同参重装喂狗（FWDGT 开启后不可软件关闭·杜绝交接期误复位）。冻结卷零触碰（SYS-24 六项原文「①24 V＝`V24_SENSE` 母线感测…端子保留·挂接随 W3」与本勘正同向·A4.16 不触发）。 |
 | **v0.1** | 2026-12-11：**MDR 改型平移批**（票 MCU-DD-01·根级先行·NA 自办拍板㉗）——自旧仓总体设计（文内 v1.3.18·590 行·A-01～A-07 全冻）@1deaba9 改型平移：①单形态纯化裁除＝RS485 全腿〔A-03 裁撤登记·拍板⑦〕/USER_IMAGE/四项时间/软停续打/失步旧义〔bit8/码 9 重定义 mmcm〕②MDR 增量交权＝`MCU_STAT_1` 直驱〔00 册 v0.9〕/阵装载两腿〔拍板⑳〕/`FUSE_24V_OK_X/Y`/PART_CFG 回装/借道期喂狗＋`T_MERGE`/E-5/UPG 容器解析归 MCU③模块更名＝MCU-LUT→**MCU-ARR**；DCFG 废止登记照抄④锚换引＝SYS v0.31/ARCH v0.9/ICD-MBX v0.14〔MDR 页/§4a/Golden 禁混读〕/ICD-STOR v0.7〔编排主真源〕/ICD-HOST v0.7〔PID 0xA0E0/MAP_VER 0x0201/0x21FF〕/FPGA-DD 九卷 G4⑤旧修订史 0.1→1.3.18 全量承接（下表·append-only）⑥数字温度两路/E-4 bit15 黄级改型（拍板㉓①·拍板㉔-⑨）⑦§9 改批次序·§10 验收 A-03 改 USB 口径。 |
 
