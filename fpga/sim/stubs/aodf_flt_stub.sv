@@ -10,6 +10,7 @@
 module aodf_flt (
   input  logic        clk_sys,
   input  logic        rst_sys,
+  input  logic        rst_flt_pin,       // 解耦复位脸＝FPGA_NRST（§3.5·粘滞锁存位不受运行相域复位清零·CS00-09②）
   input  logic        mmcm_locked,       // 双消费独立 2FF（TOP 复位树另有同构链·§5.4.5）
   input  logic        vswr_lat_x, vswr_lat_y,
   input  logic        fwd_ok_x, fwd_ok_y,
@@ -26,10 +27,11 @@ module aodf_flt (
   output logic        rf_en_mbx,         // 镜像 B（STATUS0 bit7＝镜像 B 禁混名 C）
   output logic [1:0]  fuse_sense         // FUSE_SENSE(0x007F) 值源
 );
-  // mmcm 独立 2FF＋单拍直锁粘滞（§3.5 v0.11·复位脸＝rst_sys 仅桩内简化·实装换 rst_flt_pin 解耦域）
+  // mmcm 独立 2FF＋单拍直锁粘滞（§3.5 v0.11·复位脸＝rst_flt_pin 解耦域——粘滞位不受运行相
+  //   掉锁压回的域复位清零·TB 备料轮勘正；05 册实装按其 DD §7 复位表）
   logic lk_a, lk_b, mmcm_sticky;
-  always_ff @(posedge clk_sys or posedge rst_sys) begin
-    if (rst_sys) begin
+  always_ff @(posedge clk_sys or posedge rst_flt_pin) begin
+    if (rst_flt_pin) begin
       lk_a <= 1'b0; lk_b <= 1'b0; mmcm_sticky <= 1'b0;
     end else begin
       lk_a <= mmcm_locked;

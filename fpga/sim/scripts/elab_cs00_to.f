@@ -1,0 +1,10 @@
+-generic_top
+LEG=1
+-generic_top
+INIT_TO_CYC=150
+work.tb_cs00_top
+work.glbl
+-L
+unisims_ver
+-s
+snap_cs00_to

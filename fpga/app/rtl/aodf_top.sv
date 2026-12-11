@@ -79,7 +79,7 @@ module aodf_top
   // 参数（§5.9 顶层索引）
   // ------------------------------------------------------------------
   localparam int unsigned P_T_LOCK_DWELL    = 32;           // 锁滞回驻留（参考钟拍·域 16..64）
-  localparam int unsigned P_T_INIT_DONE_CYC = 400_000_000;  // 4 s @100 MHz（承旧 B1..B3）
+  parameter int unsigned  P_T_INIT_DONE_CYC = 400_000_000;  // 4 s @100 MHz（承旧 B1..B3·联仿超时腿快照覆盖面）
 
   // ------------------------------------------------------------------
   // 片内互连网（顶层综合唯一驱动面·§5.6）
@@ -464,6 +464,7 @@ module aodf_top
   // ---- u_flt 桩（05 册保护面·mmcm 双消费独立 2FF 在桩内）----
   aodf_flt u_flt (
     .clk_sys(clk_sys), .rst_sys(rst_sys),
+    .rst_flt_pin(FPGA_NRST),            // 解耦复位脸（§3.5·粘滞锁存不受域复位清零）
     .mmcm_locked(mmcm_locked),
     .vswr_lat_x(VSWR_LAT_X), .vswr_lat_y(VSWR_LAT_Y),
     .fwd_ok_x(FWD_OK_X), .fwd_ok_y(FWD_OK_Y),

@@ -26,7 +26,8 @@ module fpga_mbx_spi_slave
   output logic        sl_rd_strobe,
   input  logic [7:0]  sl_rd_data,
   input  logic        sl_access_nack,
-  output logic        sl_frame_err
+  output logic        sl_frame_err,
+  output logic [2:0]  sl_err_kind   // 帧错类（粘滞保持至下次置位）：0=非法命令/1=奇·超 LEN/3=撤 CS/4=nack 期·TB 备料轮补
 );
   typedef enum logic [3:0] {
     SL_IDLE     = 4'd0,
@@ -57,6 +58,7 @@ module fpga_mbx_spi_slave
   logic [7:0] turn_cnt_q;
   logic [7:0] miso_sh_q;
   logic       frame_err_q;
+  logic [2:0] err_kind_q;
   logic       stop_commit_q;
   // 读数据由寄存器堆在读选通后一拍给出：选通在前一字节第 4 个上升沿发出，
   // 字节边界后的第一个时钟下降沿装入，其余下降沿移位
@@ -73,6 +75,7 @@ module fpga_mbx_spi_slave
   assign sl_addr      = addr_q;
   assign sl_len       = len_q;
   assign sl_frame_err = frame_err_q;
+  assign sl_err_kind  = err_kind_q;
   assign spi_miso     = miso_sh_q[7];
   assign spi_miso_oe  = mbx_path_active && cs_active &&
                         ((st_q == SL_TURN) || (st_q == SL_DATA_RD) || (st_q == SL_WAIT_CS));
@@ -90,6 +93,7 @@ module fpga_mbx_spi_slave
       turn_cnt_q    <= '0;
       miso_sh_q     <= '0;
       frame_err_q   <= 1'b0;
+      err_kind_q    <= 3'd3;
       stop_commit_q <= 1'b0;
       sl_hdr_valid  <= 1'b0;
       sl_wr_strobe  <= 1'b0;
@@ -125,6 +129,7 @@ module fpga_mbx_spi_slave
             if (!cs_active) begin
               st_q        <= SL_ABORT;
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd3;   // 撤 CS 类
             end else if (sck_rise) begin
               shreg_q   <= {shreg_q[6:0], spi_mosi_s};
               bit_cnt_q <= bit_cnt_q + 3'd1;
@@ -140,6 +145,7 @@ module fpga_mbx_spi_slave
             if (!cs_active) begin
               st_q        <= SL_ABORT;
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd3;   // 撤 CS 类
             end else if (sck_rise) begin
               shreg_q   <= {shreg_q[6:0], spi_mosi_s};
               bit_cnt_q <= bit_cnt_q + 3'd1;
@@ -155,6 +161,7 @@ module fpga_mbx_spi_slave
             if (!cs_active) begin
               st_q        <= SL_ABORT;
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd3;   // 撤 CS 类
             end else if (sck_rise) begin
               shreg_q   <= {shreg_q[6:0], spi_mosi_s};
               bit_cnt_q <= bit_cnt_q + 3'd1;
@@ -170,6 +177,7 @@ module fpga_mbx_spi_slave
             if (!cs_active) begin
               st_q        <= SL_ABORT;
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd3;   // 撤 CS 类
             end else if (sck_rise) begin
               shreg_q   <= {shreg_q[6:0], spi_mosi_s};
               bit_cnt_q <= bit_cnt_q + 3'd1;
@@ -187,6 +195,7 @@ module fpga_mbx_spi_slave
                           (((cmd_q == CMD_WRITE) || (cmd_q == CMD_READ)) && len_w[0]);
                 if (bad_cmd || bad_len) begin
                   frame_err_q <= 1'b1;
+                  err_kind_q  <= bad_cmd ? 3'd0 : 3'd1;   // 非法命令/奇·超 LEN
                   st_q        <= SL_DRAIN;
                 end else if (cmd_q == CMD_READ) begin
                   st_q <= SL_TURN;
@@ -204,6 +213,7 @@ module fpga_mbx_spi_slave
             if (!cs_active) begin
               st_q        <= SL_ABORT;
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd3;   // 撤 CS 类
             end else if (sck_rise) begin
               bit_cnt_q <= bit_cnt_q + 3'd1;
               if ((bit_cnt_q == 3'd3) && (turn_cnt_q + 8'd1 >= P_MBX_TURN_BYTES[7:0])) begin
@@ -227,6 +237,7 @@ module fpga_mbx_spi_slave
             if (!cs_active) begin
               st_q        <= SL_ABORT;
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd3;   // 撤 CS 类
             end else if (sck_rise) begin
               shreg_q   <= {shreg_q[6:0], spi_mosi_s};
               bit_cnt_q <= bit_cnt_q + 3'd1;
@@ -245,6 +256,7 @@ module fpga_mbx_spi_slave
             if (sl_access_nack) begin
               stop_commit_q <= 1'b1;
               frame_err_q   <= 1'b1;
+              err_kind_q    <= 3'd4;   // nack 期（细目＝reg_file 即时捕获）
             end
           end
 
@@ -252,6 +264,7 @@ module fpga_mbx_spi_slave
             if (!cs_active) begin
               st_q        <= SL_ABORT;
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd3;   // 撤 CS 类
             end else begin
               if (sck_fall) begin
                 if (load_pend) begin
@@ -279,6 +292,7 @@ module fpga_mbx_spi_slave
             end
             if (sl_access_nack) begin
               frame_err_q <= 1'b1;
+              err_kind_q  <= 3'd4;     // nack 期（细目＝reg_file 即时捕获）
             end
           end
 

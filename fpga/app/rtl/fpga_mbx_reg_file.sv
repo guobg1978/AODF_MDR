@@ -26,6 +26,7 @@ module fpga_mbx_reg_file
   output logic [7:0]  sl_rd_data,
   output logic        sl_access_nack,
   input  logic        sl_frame_err,          // slave 帧错电平（帧边界自清·本件沿捕获）
+  input  logic [2:0]  sl_err_kind_i,         // 帧错类：0=非法命令/1=奇·超 LEN/3=撤 CS/4=nack 期（细目即时捕获）·TB 备料轮补
   // ---- TOP 镜像入（DD §6.1）----
   input  logic [7:0]  fpga_state,
   input  logic        global_mute,
@@ -233,12 +234,13 @@ module fpga_mbx_reg_file
       ADDR_SOFT_FTW_X: begin wr_target_w = 1'b1; is_u32_lo = 1'b1; end        // 0x0101 低字→仅暂存
       (ADDR_SOFT_FTW_X+16'd1): begin
         wr_target_w = 1'b1; is_u32_hi = 1'b1;                                  // 0x0102 高字→对装校验提交
-        if ((pair_full & ~P_FTW20_MASK) != 32'h0) dom_ok = 1'b0;               // 高 12 位须 0（拍板㉛⑤）
+        // 域判挂 pair_pend（TB 备料轮勘正＝暂存失效面〔新帧作废〕静默不误报·§7.3⑤）
+        if (pair_pend_q && ((pair_full & ~P_FTW20_MASK) != 32'h0)) dom_ok = 1'b0;  // 高 12 位须 0（拍板㉛⑤）
       end
       ADDR_SOFT_FTW_Y: begin wr_target_w = 1'b1; is_u32_lo = 1'b1; end        // 0x0103
       (ADDR_SOFT_FTW_Y+16'd1): begin
         wr_target_w = 1'b1; is_u32_hi = 1'b1;                                  // 0x0104
-        if ((pair_full & ~P_FTW20_MASK) != 32'h0) dom_ok = 1'b0;
+        if (pair_pend_q && ((pair_full & ~P_FTW20_MASK) != 32'h0)) dom_ok = 1'b0;
       end
       ADDR_SOFT_ACW_X, ADDR_SOFT_ACW_Y: begin
         wr_target_w = 1'b1;
@@ -256,14 +258,14 @@ module fpga_mbx_reg_file
       ADDR_MDR_FREQ_MIN: begin wr_target_w = 1'b1; is_u32_lo = 1'b1; end       // 0x0111 低字仅暂存
       (ADDR_MDR_FREQ_MIN+16'd1): begin
         wr_target_w = 1'b1; is_u32_hi = 1'b1;                                  // 0x0112 对装校验
-        if ((pair_full < P_ENV_MIN_CODE) || (pair_full > P_ENV_MAX_CODE)) dom_ok = 1'b0;
-        else if (pair_full >= freq_max_q) dom_ok = 1'b0;                       // MIN < MAX（对已提交值判）
+        if (pair_pend_q && (((pair_full < P_ENV_MIN_CODE) || (pair_full > P_ENV_MAX_CODE)) ||
+                            (pair_full >= freq_max_q))) dom_ok = 1'b0;         // 域＋MIN<MAX（对已提交值判·暂存失效面静默）
       end
       ADDR_MDR_FREQ_MAX: begin wr_target_w = 1'b1; is_u32_lo = 1'b1; end       // 0x0113
       (ADDR_MDR_FREQ_MAX+16'd1): begin
         wr_target_w = 1'b1; is_u32_hi = 1'b1;                                  // 0x0114
-        if ((pair_full < P_ENV_MIN_CODE) || (pair_full > P_ENV_MAX_CODE)) dom_ok = 1'b0;
-        else if (pair_full <= freq_min_q) dom_ok = 1'b0;                       // MAX > MIN
+        if (pair_pend_q && (((pair_full < P_ENV_MIN_CODE) || (pair_full > P_ENV_MAX_CODE)) ||
+                            (pair_full <= freq_min_q))) dom_ok = 1'b0;         // 域＋MAX>MIN
       end
       ADDR_MDR_PWR_MAX_X, ADDR_MDR_PWR_MAX_Y: begin
         wr_target_w = 1'b1;
@@ -278,13 +280,17 @@ module fpga_mbx_reg_file
         if ((ww & ~P_PROT_EN_MASK) != 16'h0) dom_ok = 1'b0;                    // [15:3] 非 0 拒
       end
       ADDR_FRAME_STATUS, ADDR_ERR_FLAGS: wr_target_w = 1'b1;                   // W0C 写 0 清
+      ADDR_MDR_STAT, ADDR_CNT_FREQ_REJ, ADDR_CNT_PWR_CLAMP,
+      ADDR_CNT_CHIRP_OOW, ADDR_CNT_CPW_CODE0:
+        wr_target_w = 1'b1;                                                    // W0C 写 0 清（ICD §6·TB 备料轮勘正补臂）
       ADDR_DBG_EN, ADDR_DBG_TARGET, ADDR_DBG_ADDR_HI, ADDR_DBG_ADDR_LO, ADDR_DBG_LEN,
       ADDR_DBG_CMD:
         wr_target_w = 1'b1;                                                    // DBG 窗（受理条件在副作用段）
       default: wr_target_w = 1'b0;                                             // RSV/只读/裁址
     endcase
-    // DBG_DATA 32×u16 窗（0x0050..0x006F）：范围段可写（case 显式枚举外·xvlog 勘正轮补）
-    if ((sl_addr >= ADDR_DBG_DATA0) && (sl_addr <= ADDR_DBG_DATA_LAST)) wr_target_w = 1'b1;
+    // DBG_DATA 32×u16 窗（0x0050..0x006F）：范围段可写（case 显式枚举外·xvlog 勘正轮补；
+    //   TB 备料轮勘正＝判址改用生效字地址 wa〔原 sl_addr 帧首址——跨窗多字写帧会把窗外字误放行/窗内字误拒〕）
+    if ((wa >= ADDR_DBG_DATA0) && (wa <= ADDR_DBG_DATA_LAST)) wr_target_w = 1'b1;
   end
 
   // INIT 从口写拒辖域（DD §8 ⑤·从口写事务仅·私有 strobe 旁路）
@@ -538,11 +544,19 @@ module fpga_mbx_reg_file
         end
       end
 
-      // 帧错转存（沿捕获结算·细目归并＝slave 单线申报面）
+      // 帧错转存（沿捕获结算·细目归并＝slave 类别线＋门链即时面·TB 备料轮收口——CS04-01②③④ 判据面）
       if (sl_hdr_valid && frame_err_seen) begin
-        frame_status_q[FRMST_BIT_CS_DROP] <= 1'b1;
+        unique case (sl_err_kind_i)
+          3'd0:    frame_status_q[FRMST_BIT_ILLEGAL_CMD] <= 1'b1;
+          3'd1:    frame_status_q[FRMST_BIT_ODD_LEN]     <= 1'b1;
+          3'd3:    frame_status_q[FRMST_BIT_CS_DROP]     <= 1'b1;
+          default: ;   // 3'd4＝nack 期帧错·细目已由门链/读越界即时捕获（本帧仅计数）
+        endcase
         if (frame_status_q[15:8] != 8'hFF) frame_status_q[15:8] <= frame_status_q[15:8] + 8'd1;
       end
+      if (wr_word_v && wr_dom_rej) frame_status_q[FRMST_BIT_DOMAIN_REJ] <= 1'b1; // 域外拒（CS04-06）
+      if (wr_word_v && wr_nack)    frame_status_q[FRMST_BIT_SEM_NACK]   <= 1'b1; // 语义 nack（INIT/RSV/只读·CS04-05/10）
+      if (rd_oob_strobe)           frame_status_q[FRMST_BIT_ADDR_OOB]   <= 1'b1; // 读越界（CS04-01③）
 
       // u32 对装暂存跟踪（§7.3 ⑤：低字仅暂存不提交·新帧作废未提交暂存）
       if (wr_word_v && wr_exec && is_u32_lo) begin
@@ -561,16 +575,17 @@ module fpga_mbx_reg_file
           ADDR_MAINT_CMD:    maint_cmd_q <= ww;
           ADDR_RF_FB_EN:     rf_fb_en_q <= {14'h0, ww[1:0]};       // PROT_EN bit0 联动＝FLT 侧消费
           ADDR_MDR_CTRL_MODE: ctrl_mode_q <= ww[0];
-          ADDR_SOFT_FTW_X:   if (is_u32_hi) soft_ftw_x_q <= pair_full;
-          ADDR_SOFT_FTW_Y:   if (is_u32_hi) soft_ftw_y_q <= pair_full;
+          // u32 对装提交＝暂存有效前提（pair_pend·新帧作废面静默零提交·TB 备料轮勘正）
+          ADDR_SOFT_FTW_X:   if (is_u32_hi && pair_pend_q) soft_ftw_x_q <= pair_full;
+          ADDR_SOFT_FTW_Y:   if (is_u32_hi && pair_pend_q) soft_ftw_y_q <= pair_full;
           ADDR_SOFT_ACW_X:   soft_acw_x_q <= ww & P_ACW14_MASK;
           ADDR_SOFT_ACW_Y:   soft_acw_y_q <= ww & P_ACW14_MASK;
           ADDR_SOFT_LATCH_CMD: if (ww[0]) latch_tgl_q <= ~latch_tgl_q; // 翻转电平保持（§6.2 翻转沿）
-          ADDR_MDR_BASE_FTW_X: if (is_u32_hi) base_ftw_x_q <= ctw_snap(pair_full);
-          ADDR_MDR_BASE_FTW_Y: if (is_u32_hi) base_ftw_y_q <= ctw_snap(pair_full);
+          ADDR_MDR_BASE_FTW_X: if (is_u32_hi && pair_pend_q) base_ftw_x_q <= ctw_snap(pair_full);
+          ADDR_MDR_BASE_FTW_Y: if (is_u32_hi && pair_pend_q) base_ftw_y_q <= ctw_snap(pair_full);
           ADDR_MDR_FM_GAIN:  fm_gain_q <= ww[3:0];
-          ADDR_MDR_FREQ_MIN: if (is_u32_hi) freq_min_q <= pair_full;
-          ADDR_MDR_FREQ_MAX: if (is_u32_hi) freq_max_q <= pair_full;
+          ADDR_MDR_FREQ_MIN: if (is_u32_hi && pair_pend_q) freq_min_q <= pair_full;
+          ADDR_MDR_FREQ_MAX: if (is_u32_hi && pair_pend_q) freq_max_q <= pair_full;
           ADDR_MDR_PWR_MAX_X: pwr_max_x_q <= ww & P_ACW14_MASK;
           ADDR_MDR_PWR_MAX_Y: pwr_max_y_q <= ww & P_ACW14_MASK;
           ADDR_MDR_BLANK_TMO_S: blank_tmo_q <= ww;
@@ -581,11 +596,29 @@ module fpga_mbx_reg_file
             if (ww[15:8] == 8'h00) frame_status_q[15:8] <= 8'h00;
           end
           ADDR_ERR_FLAGS:    err_flags_q <= err_flags_q & ww;    // W0C 三位
+          ADDR_MDR_STAT: begin
+            // W0C 特则（DD §4.3.2）：粘滞组 bit2..5/8/10 写 0 清·只读位（0/1/6/7/9）写值忽略零 nack
+            //   （防误 nack·CS04-09 死锁对抗面·TB 备料轮勘正补）
+            st_freq_rej_q  <= st_freq_rej_q  & ww[MS_BIT_FREQ_REJ];
+            st_pwr_clamp_q <= st_pwr_clamp_q & ww[MS_BIT_PWR_CLAMP];
+            st_chirp_oow_q <= st_chirp_oow_q & ww[MS_BIT_CHIRP_OOW];
+            st_cpw_code0_q <= st_cpw_code0_q & ww[MS_BIT_CPW_CODE0];
+            st_chirp_act_q <= st_chirp_act_q & ww[MS_BIT_CHIRP_ACT];
+            part_cfg_def_q <= part_cfg_def_q & ww[MS_BIT_PART_CFG_D];
+          end
+          ADDR_CNT_FREQ_REJ:  if (ww == 16'h0) cnt_freq_rej_q  <= 16'h0;   // 写 0 清·写非 0 忽略
+          ADDR_CNT_PWR_CLAMP: if (ww == 16'h0) cnt_pwr_clamp_q <= 16'h0;
+          ADDR_CNT_CHIRP_OOW: if (ww == 16'h0) cnt_chirp_oow_q <= 16'h0;
+          ADDR_CNT_CPW_CODE0: if (ww == 16'h0) cnt_cpw_code0_q <= 16'h0;
           ADDR_DBG_EN: begin
             if (ww == DBG_EN_KEY) begin
-              // 进调试门闩（DD §4.4）：门闩字＋已消隐＋DF_REQ 低＋仅 DEBUG 态＋非借道占用
-              if ((fpga_state == ST_DEBUG) && global_mute && !df_req_level &&
-                  (own_code != OWN_MCU_FLASH)) begin
+              // 进调试门闩（DD §4.4＋00 册 §4.1 D-02）：门闩字＋已消隐＋DF_REQ 低＋非借道占用；
+              //   态域＝IDLE 进入门（00 册 §4.1 状态图唯一进线 IDLE-->DEBUG·联锁＝D-02 条件集本身·
+              //   不必经维护）∨DEBUG 复键幂等；MAINT/DFLASH_BORROW/INIT/FAULT 拒（与 MAINT 互斥）。
+              //   TB 备料轮勘正＝原「仅 DEBUG 态」态前置与 00 册进线构成循环死态（DEBUG 不可达）；
+              //   04 册 §4.4「仅 DEBUG 态生效」读法＝会话生效面（DBG_CMD/调试窗总线仅 DEBUG 期）·申报面 NA 知悉
+              if ((fpga_state == ST_IDLE || fpga_state == ST_DEBUG) &&
+                  global_mute && !df_req_level && (own_code != OWN_MCU_FLASH)) begin
                 dbg_en_q  <= 1'b1;
                 dbg_rej_q <= 1'b0;
               end else begin

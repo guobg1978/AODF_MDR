@@ -161,6 +161,7 @@ module aodf_mbx
   logic [15:0] sl_addr;
   logic [7:0]  sl_len;
   logic        sl_hdr_valid, sl_wr_strobe, sl_rd_strobe, sl_access_nack, sl_frame_err;
+  logic [2:0]  sl_err_kind;
   logic [7:0]  sl_wr_data, sl_rd_data;
   logic        spi_miso, spi_miso_oe;
 
@@ -182,7 +183,8 @@ module aodf_mbx
     .sl_rd_strobe   (sl_rd_strobe),
     .sl_rd_data     (sl_rd_data),
     .sl_access_nack (sl_access_nack),
-    .sl_frame_err   (sl_frame_err)
+    .sl_frame_err   (sl_frame_err),
+    .sl_err_kind    (sl_err_kind)
   );
 
   // SPI_MISO：仅 OWN_MBX 驱动——OE 出口交 00 册片脚 OBUFT（Vivado 禁内部三态·MISO 网与闪存 DO 共铜）
@@ -210,6 +212,7 @@ module aodf_mbx
     .sl_rd_data       (sl_rd_data),
     .sl_access_nack   (sl_access_nack),
     .sl_frame_err     (sl_frame_err),
+    .sl_err_kind_i    (sl_err_kind),
     .fpga_state       (fpga_state),
     .global_mute      (global_mute),
     .busy_force       (busy_force),
