@@ -1,11 +1,11 @@
 # DD · MCU-MON 设计 FMEA（检查单 A6·MDR 流模式）
 
 日期：2026-12-12 · **版本 0.1**（本仓独立链首版·逐字承接＋MDR 改写自旧仓文内 v0.4·TMON-01..19＋30/31） · 类型：`DD` / FMEA
-主册：[MCU-MON DD v0.1](./2026-12-12_DD_MCU-MON-监护与指示_v0.1.md)（改型平移自旧仓 v0.23）
+主册：[MCU-MON DD v0.3](./2026-12-12_DD_MCU-MON-监护与指示_v0.1.md)（G4 冻结版·改型平移自旧仓 v0.23）
 系统 FMEA：[SYS MDR 需求分解与设计 FMEA 摘要 v0.18](../../../00-系统需求/2026-12-09_SYS_MDR需求分解与设计FMEA摘要.md)（本册为**模块表**展开·不替代系统总表条目编号）
 验证入口：[断言清单 AMON](../../../30-测试/2026-12-12_TEST_MCU-MON-断言清单_v0.1.md)（TC 真源制·依据＝SYS/ARCH/ICD/DD/FMEA·禁对照代码写 TC）· 板级 W6 G5b
 旧仓锚（只读·@1deaba9）：`2026-09-30_DD_MCU-MON-设计FMEA_v0.1.md`（文内 v0.4·`MON_CASES` 纪要件不迁移）
-输入：检查单 A6 · MON-01..06 旧线全关 · SYS v0.32 · ARCH v0.10 · ICD-HOST v0.7 · ICD-MBX v0.15 · DD_FPGA-05 v0.7 · 总体册 v0.2
+输入：检查单 A6 · MON-01..06 旧线全关 · SYS v0.32 · ARCH v0.10 · ICD-HOST v0.7 · ICD-MBX v0.15 · DD_FPGA-05 v0.7 · 总体册 v0.5
 
 ## 0. 范围与方法
 

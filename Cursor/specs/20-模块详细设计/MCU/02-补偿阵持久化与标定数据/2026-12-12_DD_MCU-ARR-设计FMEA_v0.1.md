@@ -1,11 +1,11 @@
 # DD · MCU-ARR 设计 FMEA（检查单 A6·MDR 流模式）
 
 日期：2026-12-12 · **版本 0.1**（本仓独立链首版·逐字承接＋MDR 改写自旧仓文内 v0.1·TLUT-01..18） · 类型：`DD` / FMEA
-主册：[MCU-ARR DD v0.1](./2026-12-12_DD_MCU-ARR-补偿阵持久化与标定数据_v0.1.md)（改型平移自旧仓 v0.9）
+主册：[MCU-ARR DD v0.2](./2026-12-12_DD_MCU-ARR-补偿阵持久化与标定数据_v0.1.md)（G4 冻结版·改型平移自旧仓 v0.9）
 系统 FMEA：[SYS MDR 需求分解与设计 FMEA 摘要 v0.18](../../../00-系统需求/2026-12-09_SYS_MDR需求分解与设计FMEA摘要.md)（本册为**模块表**展开·不替代系统总表条目编号）
 验证入口：[断言清单 AARR](../../../30-测试/2026-12-12_TEST_MCU-ARR-断言清单_v0.1.md)（TC 真源制·依据＝SYS/ARCH/ICD/DD/FMEA·禁对照代码写 TC）· 板级 W6 G5b
 旧仓锚（只读·@1deaba9）：`2026-10-01_DD_MCU-LUT-设计FMEA_v0.1.md`（文内 v0.1·`LUT_CASES` 纪要件不迁移）
-输入：检查单 A6 · LUT-01..06 旧线全关 · SYS v0.32 · ARCH v0.10 · ICD-STOR v0.7（§2/§4/§6 冻面）· ICD-MBX v0.15 · ICD-HOST v0.7 · DD_FPGA-07 v0.5 · 总体册 v0.2
+输入：检查单 A6 · LUT-01..06 旧线全关 · SYS v0.32 · ARCH v0.10 · ICD-STOR v0.7（§2/§4/§6 冻面）· ICD-MBX v0.15 · ICD-HOST v0.7 · DD_FPGA-07 v0.4（G4 冻结版·原引 v0.5 勘正） · 总体册 v0.5
 
 ## 0. 范围与方法
 

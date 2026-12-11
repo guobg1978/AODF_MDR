@@ -1,9 +1,9 @@
 # TEST · MCU-ARR 断言清单（AARR·MDR 流模式）
 
 日期：2026-12-12 · **版本 0.1** · 类型：`TEST` / 断言清单（模块级）
-对象：[MCU-ARR DD v0.1](../20-模块详细设计/MCU/02-补偿阵持久化与标定数据/2026-12-12_DD_MCU-ARR-补偿阵持久化与标定数据_v0.1.md)（改型平移自旧仓文内 v0.9·MCU-LUT 改型更名）
+对象：[MCU-ARR DD v0.2](../20-模块详细设计/MCU/02-补偿阵持久化与标定数据/2026-12-12_DD_MCU-ARR-补偿阵持久化与标定数据_v0.1.md)（G4 冻结版·改型平移自旧仓文内 v0.9·MCU-LUT 改型更名）
 FMEA：[MCU-ARR 设计 FMEA v0.1](../20-模块详细设计/MCU/02-补偿阵持久化与标定数据/2026-12-12_DD_MCU-ARR-设计FMEA_v0.1.md)（TLUT-01..18 承接改写＋TARR-20..23 新线）
-**TC 真源制（硬）**：本清单生成依据＝**SYS v0.32／ARCH v0.10／ICD-STOR v0.7／ICD-MBX v0.15／ICD-HOST v0.7／DD_MCU-ARR v0.1／FMEA v0.1**——禁止对照代码或实现写 TC；TC 与实现冲突走变更票、禁改 TC 贴实现。
+**TC 真源制（硬）**：本清单生成依据＝**SYS v0.32／ARCH v0.10／ICD-STOR v0.7／ICD-MBX v0.15／ICD-HOST v0.7／DD_MCU-ARR v0.2（G4 冻结版）／FMEA v0.1**——禁止对照代码或实现写 TC；TC 与实现冲突走变更票、禁改 TC 贴实现。
 消费：W5-TEST-01 回归矩阵分母（MCU 栈·本卷落树即入分母）· mcu-impl 开码宿主测例映射（L1/L2）· W6 板级（L3）
 
 ## 0. 编号与门闩

@@ -1,9 +1,9 @@
 # TEST · MCU-MON 断言清单（AMON·MDR 流模式）
 
 日期：2026-12-12 · **版本 0.1** · 类型：`TEST` / 断言清单（模块级）
-对象：[MCU-MON DD v0.1](../20-模块详细设计/MCU/05-监护与指示/2026-12-12_DD_MCU-MON-监护与指示_v0.1.md)（改型平移自旧仓文内 v0.23）
+对象：[MCU-MON DD v0.3](../20-模块详细设计/MCU/05-监护与指示/2026-12-12_DD_MCU-MON-监护与指示_v0.1.md)（G4 冻结版·改型平移自旧仓文内 v0.23）
 FMEA：[MCU-MON 设计 FMEA v0.1](../20-模块详细设计/MCU/05-监护与指示/2026-12-12_DD_MCU-MON-设计FMEA_v0.1.md)（TMON-01..19＋30/31 承接改写＋TMON-20..23 新线）
-**TC 真源制（硬）**：本清单生成依据＝**SYS v0.32／ARCH v0.10／ICD-HOST v0.7／ICD-MBX v0.15／DD_MCU-MON v0.1／DD_FPGA-05 v0.7／FMEA v0.1**——禁止对照代码或实现写 TC；TC 与实现冲突走变更票、禁改 TC 贴实现。
+**TC 真源制（硬）**：本清单生成依据＝**SYS v0.32／ARCH v0.10／ICD-HOST v0.7／ICD-MBX v0.15／DD_MCU-MON v0.3（G4 冻结版）／DD_FPGA-05 v0.7／FMEA v0.1**——禁止对照代码或实现写 TC；TC 与实现冲突走变更票、禁改 TC 贴实现。
 消费：W5-TEST-01 回归矩阵分母（MCU 栈 BLOCKED 腿解除·本卷落树即解）· mcu-impl 开码宿主测例映射（L1/L2）· W6 板级（L3）
 
 ## 0. 编号与门闩

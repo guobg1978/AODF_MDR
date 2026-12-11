@@ -1,9 +1,9 @@
 # TEST · MCU-HOST 断言清单（AHOST·MDR 流模式）
 
 日期：2026-12-12 · **版本 0.1** · 类型：`TEST` / 断言清单（模块级）  
-对象：[MCU-HOST DD v0.1](../20-模块详细设计/MCU/03-主机协议/2026-12-12_DD_MCU-HOST-主机协议_v0.1.md)（改型平移自旧仓文内 v1.31＋GH 人格新写章·RS485 腿裁〔拍板⑦〕）  
+对象：[MCU-HOST DD v0.2](../20-模块详细设计/MCU/03-主机协议/2026-12-12_DD_MCU-HOST-主机协议_v0.1.md)（G4 冻结版·改型平移自旧仓文内 v1.31＋GH 人格新写章·RS485 腿裁〔拍板⑦〕）  
 FMEA：[MCU-HOST 设计 FMEA v0.1](../20-模块详细设计/MCU/03-主机协议/2026-12-12_DD_MCU-HOST-设计FMEA_v0.1.md)（THOST-01..24＋RF1..03 承接改写＋THOST-25..28 新线·16 留空号）  
-**TC 真源制（硬）**：本清单生成依据＝**SYS v0.32／ARCH v0.10／ICD-HOST v0.7／ICD-STOR v0.7／ICD-MBX v0.15／DD_MCU-HOST v0.1／FMEA v0.1**——禁止对照代码或实现写 TC；TC 与实现冲突走变更票、禁改 TC 贴实现。  
+**TC 真源制（硬）**：本清单生成依据＝**SYS v0.32／ARCH v0.10／ICD-HOST v0.7／ICD-STOR v0.7／ICD-MBX v0.15／DD_MCU-HOST v0.2（G4 冻结版）／FMEA v0.1**——禁止对照代码或实现写 TC；TC 与实现冲突走变更票、禁改 TC 贴实现。  
 消费：W5-TEST-01 回归矩阵分母（MCU 栈·本卷落树即入分母）· mcu-impl 开码宿主测例映射（L1/L2）· W5 串口兼容用例（GH 子集·O5）· W6 板级（L3）
 
 ## 0. 编号与门闩
