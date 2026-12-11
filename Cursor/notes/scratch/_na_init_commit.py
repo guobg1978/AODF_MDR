@@ -97,7 +97,7 @@ try:
 
     open('.git/refs/heads/main', 'w').write(new + '\n')
     assert must(g('rev-parse', 'main'), 'rev-parse main').decode().strip() == new, 'ref write mismatch'
-    log = must(g('log', '--format=%h %H %s', '-1')).decode('utf-8', 'replace')
+    log = must(g('log', '--format=%h %H %s', '-1'), 'git log').decode('utf-8', 'replace')
     print('log head |', log.strip()[:120])
     n_obj = must(g('ls-tree', '-r', '--format=%(objectname)', '-z', new)).decode().count('\0')
     print('recursive entries in founding tree:', n_obj)
