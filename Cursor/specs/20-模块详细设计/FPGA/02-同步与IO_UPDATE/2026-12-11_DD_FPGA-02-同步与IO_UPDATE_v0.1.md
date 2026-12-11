@@ -1,8 +1,8 @@
 # DD · FPGA-SYN 同步与 IO_UPDATE（MDR 流模式·开篇）
 
-日期：2026-12-11 · **版本 0.3**（0.3＝采样盲窗参数轮〔同日〕·详修订行） · 类型：`DD`  
+日期：2026-12-11 · **版本 0.4**（0.4＝锁滞回与单拍直锁定谳轮〔同日〕·详修订行） · 类型：`DD`  
 模块：**FPGA-SYN**（英文：Sync & IO_UPDATE·中文：同步与 IO_UPDATE；目录 `02`）·例化 `u_syn`·建议源文件 `aodf_syn.v`  
-状态：**开篇 v0.3**（**原样平移**·W4-FPGA-01 票第 5 件·README 起草序 00→04→01→13→**02**→05→06→07→10）
+状态：**开篇 v0.4**（**原样平移**·W4-FPGA-01 票第 5 件·README 起草序 00→04→01→13→**02**→05→06→07→10）
 
 > **平移登记锚（硬·治理册 §6）**：旧仓 [`Cursor/specs/20-模块详细设计/FPGA/02-同步与IO_UPDATE/2026-09-29_DD_FPGA-SYN-同步与IO_UPDATE_v0.1.md`]（**文内 v0.8.1**·456 行·SYN-T1..T5 全关·G1 文档门通过·`E:\Project\Laser\AODF` @`d06fd7c` 只读）——**原样平移**（FPGA README 册集表 02 行：「同步与 IO_UPDATE v0.1（31 KB）｜`fpga_dds_ioupd`（复用底座）」）。伴生件（旧 `DD_FPGA-SYN-断言清单 v0.2`／`设计FMEA v0.2`）＝三件套素材·随册后补（02-T1）。**勘察原件不入库**。
 
@@ -74,7 +74,7 @@
 
 | 信号 | 方向 | 位宽 | 有效方式 | 复位默认 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| `ref_clk_ok` | 入←TOP | 1 | 高=MMCM 已锁（**复位释放门闩镜像**·v0.2 定谳） | 期望 0 | **真源＝`mmcm_locked`（片内·00 册 §3.5 复位树脸）**〔板级旁证 `FPGA_MMCM_OK`〕；语义＝`rst_play` 释放门闩事实——门闩已释放 ⇔ 本口为高；运行中掉低＝与 `rst_play` 异步断言**同事件**（§7 失锁两分类·Class 1）。本册仅作 `SY_IDLE`→`SY_PROG` 启动门·**不设独立再同步器**（再同步结构性冗余：任何采样见 0 时 `rst_play` 已断言〔00 册 §3.5「未锁定两域保持复位」不变量〕）；板级 Sync 错脚为 `DDSX/Y_SYNC_ERR`（§4.4） |
+| `ref_clk_ok` | 入←TOP | 1 | 高=MMCM 已锁（**复位释放门闩镜像**·v0.2 定谳） | 期望 0 | **真源＝`mmcm_locked`（片内·00 册 §3.5 复位树脸·释放含滞回驻留 `P_T_LOCK_DWELL`〔00 册 v0.11〕）**〔板级旁证 `FPGA_MMCM_OK`〕；语义＝`rst_play` 释放门闩事实——门闩已释放 ⇔ 本口为高；运行中掉低＝与 `rst_play` 异步断言**同事件**（§7 失锁两分类·Class 1）。本册仅作 `SY_IDLE`→`SY_PROG` 启动门·**不设独立再同步器**（再同步结构性冗余：任何采样见 0 时 `rst_play` 已断言〔00 册 §3.5「未锁定两域保持复位」不变量〕）；板级 Sync 错脚为 `DDSX/Y_SYNC_ERR`（§4.4） |
 
 ### 4.3 与 FPGA-DDS 01 册（`cfg_fsm` / `spi_cfg` / 执行器）
 
@@ -201,7 +201,7 @@ flowchart LR
 6. 超时或 delay 耗尽 → `sync_fail`；`cfg_fsm` 重试至 `P_N_SYNC_RETRY`（16·属 01 册）；耗尽 → `C_FAULT_SYNC` 并按五层门控停机（出光禁令由 FSM 态＋A 层消隐执行·清使能最终门闩归 05 册）。
 
 **运行中失锁两分类（v0.2 勘正·用户指正）**：  
-**Class 1＝`mmcm_locked` 掉锁**：00 册 §3.5 复位树（`FPGA_NRST`×MMCM 锁定相与·「未锁定两域保持复位」不变量）→ `rst_play` **异步断言**·`clk_play` 全域硬复位（含本册 `sync_ok`/`ioupd_allow`/`err_dds_sync` 本体）——本册**不可执行失锁流也无需执行**（任何采样判定前 `rst_play` 已断言）；`sync_ok`/`ioupd_allow` 清零由复位完成·故障可见性归 **TOP/FLT 系统级失锁链**（`LMK_PLL_OK` 入 FLT·ARCH §6·05 册消费面·02-T5）＋复位重建后走 boot→`C_SYNC` 重同步。  
+**Class 1＝`mmcm_locked` 掉锁（v0.4 随 00 册 v0.11 两相语义精化）**：**上电释放相**＝滞回门闩——2FF 后连续高满 `P_T_LOCK_DWELL`（默认 32 参考钟≈320 ns·域 16..64）才释放复位（防 MMCME2 锁定边界毛刺误释放·本册启动门消费的即稳定锁事实）；**运行相**＝功能域复位照旧（00 册 §3.5 不变量→`rst_play`/`rst_sys` 异步断言·`clk_play` 全域含本册 `sync_ok`/`ioupd_allow`/`err_dds_sync` 本体硬复位——本册**不可执行失锁流也无需执行**·任何采样判定前复位已断言·`sync_ok`/`ioupd_allow` 清零由复位完成）＋**故障可见性＝FLT 单拍直锁**：同步后 `~mmcm_locked_s` 下降沿**零去抖**·单 `clk_sys` 拍即锁存硬故障→A 层 `global_mute` 关断射频＋**粘滞状态位**（**解耦纪律＝复位脸仅 `FPGA_NRST`/显式清故障·不受锁门闩衍生复位清零**——运行期 1 拍低毛刺即相位滑移/丢钟·对高速流水发射的 DDS/Chirp 链已是致命时序违规·安全优先零延迟·证据粘滞优先）——FLT 实现主责 05 册（02-T5·`FAULT_LATCH` 位选随 05 册对表·涉冻结面走变更票）·复位重建后走 boot→`C_SYNC` 重同步。  
 **Class 2＝运行期 ERR（本册失锁流主路径）**：`sync_ok=1` 期间同步后 `sync_smp_err_x/y` 任一拉高（时钟未停·`rst_play` 无效·双片 AD9910 同步相位滑移）→ **独立监视腿**（不依赖 FSM 态·`SY_IDLE` 保持态同样监听）清 `sync_ok`/`ioupd_allow`·置 `err_dds_sync`（粘滞）→ 05 册 `FAULT_LATCH` bit6；恢复须重新 `sync_start`（通常经重配/`C_POR` 路径）。原「`ref_clk_ok` 丢失→置 `err_dds_sync`」腿**勘正删除**（结构性不可达·见 Class 1）。
 
 ## 8. Multichip Sync 寄存器与 `sync_spi_*` 事务（SYN-T2 · 冻结·承旧 §7a 全量）
@@ -361,7 +361,7 @@ stateDiagram-v2
 | 跨域 | 信号族 | 方式（00 册 §3.4） |
 | --- | --- | --- |
 | pad→`clk_play` | `sync_smp_err_x/y` | **双 FF 本体在本册**（对齐 01 册捕获面先例·06 册只管脚）——判定仅用同步后样本（`A02-06` 家族·02-T1 断言清单） |
-| TOP→`clk_play` | `ref_clk_ok`（`mmcm_locked` 复位释放门闩镜像） | **零独立同步器**——`rst_play` 释放 ⇔ 高；运行中掉低＝`rst_play` 断言同事件（Class 1·§7·00 册 §3.5「未锁定两域保持复位」不变量）·仅作 `SY_IDLE` 启动门 |
+| TOP→`clk_play` | `ref_clk_ok`（`mmcm_locked` 复位释放门闩镜像·滞回驻留满） | **零独立同步器**——`rst_play` 释放 ⇔ 高；运行中掉低＝`rst_play` 断言同事件（Class 1·§7·00 册 §3.5「未锁定两域保持复位」不变量）·仅作 `SY_IDLE` 启动门 |
 | `clk_play`→`clk_sys` | `err_dds_sync`（MBX/FLT 面） | 电平 2FF（**载荷＝Class 2 运行期 ERR 失锁**·Class 1 路径复位即清·系统链可见性·消费端＝05 册认领·本册产 `clk_play` 域电平） |
 | 同域直连 | `sync_start`/`sync_busy`/`sync_ok`/`sync_fail`/`sync_spi_*`/`ioupd_req`/`ioupd_cfg_req`/`ioupd_allow` | 与 01 册 `cfg_fsm`/`spi_cfg` 同 `clk_play` 域——**零跨域握手** |
 | 复位 | `rst_play`（本域） | 异步断言·本域同步释放；复位默认＝`SY_IDLE`/`sync_ok=0`/`ioupd_allow=0`/`err_dds_sync=0`/`rx_dly=0` |
@@ -458,7 +458,7 @@ stateDiagram-v2
 | 02-T2 | `sync_smp_err_x/y` 板级脚/球号/IOSTANDARD/1.8 V 岛边界认领 | 开（06 册；00 册 §5.4.3 组行补登已随本批 v0.10 落） |
 | 02-T3 | 与 01 册联仿对证（`C_SYNC` 全规程/仲裁优先级/`ioupd_allow` 门控向量/`ioupd_cfg_req` 代打） | 开（W4 联仿轮） |
 | 02-T4 | IO_UPDATE 引脚 STA（IOB 单寄存/脉宽 10 ns/偏斜 ≤1 SYSCLK 路径） | 开（06 册＋MDR-FPGA-01① 同轮总账） |
-| 02-T5 | `err_dds_sync` 旁证消费面认领（05 册·MBX `FAULT_LATCH` bit6=`lat_sync_fail` 链＋清使能最终门闩）**＋Class 1 系统级失锁链可见性认领**（mmcm 掉锁→`rst_play` 复位树事件·`LMK_PLL_OK` 入 FLT·ARCH §6——u_syn 零置位面·05 册消费） | 开（05 册） |
+| 02-T5 | `err_dds_sync` 旁证消费面认领（05 册·MBX `FAULT_LATCH` bit6=`lat_sync_fail` 链＋清使能最终门闩）**＋Class 1 系统级失锁链可见性认领**（mmcm 掉锁→运行相功能域复位＋FLT 单拍直锁·粘滞位解耦纪律〔复位脸仅 NRST/显式清故障〕·`LMK_PLL_OK` 入 FLT·ARCH §6——u_syn 零置位面·05 册消费·**单拍直锁/粘滞解耦/`FAULT_LATCH` 位选**＝05 册定谳点〔涉 ICD-MBX 冻结面走变更票〕） | 开（05 册） |
 | 02-T6 | 板级 Sync 拓扑对证（ADCLK846 OUT5/OUT3 等长/X 回灌 Y 扇入/`DDSX/Y_SYNC_ERR` 板级网＝HW-DD/W3 layout 票面·拍板④ 前提） | 开（挂票） |
 | 02-T7 | 台架实测（AN-1580 三要素验证/ERR 搜索收敛性/偏斜 ILA ≤1 SYSCLK/**`P_T_SYNC_SAMPLE` 盲窗充分性**〔AD9910 内部校验重算界〕——O14 同轮旁证） | 开（W6/O14） |
 | 02-T8 | 13 册 §4「02 册（待开·指针）」指针更新（→已开 v0.1·互见已落） | 登记（13 册下轮轻补·不涉冻结标量） |
@@ -470,3 +470,4 @@ stateDiagram-v2
 | **0.1** | 2026-12-11（NA·W4-FPGA 第 5 件·票 W4-FPGA-01·「02」用户指令）：开篇。**原样平移**自旧 FPGA-SYN 册 v0.8.1（@d06fd7c·SYN-T1..T5 全关）＋断言清单 v0.2/设计 FMEA v0.2 伴生素材：①SY_FSM 六态/A3.9 状态表/A3.11 互联/A3.12 粒度逐字承；②§8 SYN-T2 冻结章全量（Table 26 字段映射/组字公式/初值字/事务序列 A1·B1·C/地址空号 A2.5·B9.13/`sync_spi_*` 统一名）；③门控窗四行/参数六项/规程六步/运行失锁流逐字承。**单形态纯化＋新线定谳（八处·详 §15 登记行）**：消费者 MDR 化（点列/轨迹面出局）·IO_UPDATE 引脚主责归本册（IOB 单寄存公共同源单网＋`ioupd_cfg_req` boot 代打新口＋done 语义精化）·`P_CFR2_BOOT` 锚 `0x0040005C`·`ref_clk_ok` 真源锚 `mmcm_locked`·`err_dds_sync` 粘滞电平定谳·双 FF 本体收口本册·资源 A35T 重述 1.2%~2.4%·「暂放 u_dds」过渡条款裁除。**互见声明**＝13 册零交（§0·chirp 不经 IO_UPDATE/MDR-15）。**同批联签**：01 册 v0.5（§9.5 指针转实口·`sync_spi_*` 九线族＋`ioupd_cfg_req` 增补＋§9.2 批末代打注＋01-T3 大部收口）·00 册 v0.10（§5.4.3 补登 `SYNC_SMP_ERR_X/Y` 器件侧错脚）。开口 02-T1..T8。冻结卷零触碰（A4.16 不触发）。 |
 | **0.2** | 2026-12-11（NA·用户勘正轮·同日·冻结卷零触碰·A4.16 不触发）：**失锁两分类定谳（用户指正 §4.2/§11 `ref_clk_ok` 复位/异步语义风险）**——前提核可＝00 册 §3.5 复位树（`FPGA_NRST`×MMCM 锁定相与·「未锁定两域保持复位」不变量）＋01 册 §9.1 `C_OK` 行「`mmcm_locked` 丢失→回 `C_POR`」：运行中 mmcm 掉锁＝`rst_play` **异步断言**·`clk_play` 全域（含本册 `sync_ok`/`ioupd_allow`/`err_dds_sync` 本体）硬复位——原「运行中 `ref_clk_ok` 丢失→置 `err_dds_sync`」腿**结构性不可达且具误导性**（SY_FSM 来不及走流·err 本体复位即清·05 册/主机抓不到原因）。定谳＝**Class 1（mmcm 掉锁）＝复位树事件·归 TOP/FLT 系统级失锁链**（`LMK_PLL_OK` 入 FLT·ARCH §6·05 册消费面·02-T5 扩）——`err_dds_sync` 该路径不置位也置不了·可见性由系统链＋复位重建（boot→`C_SYNC` 重同步）承担；**Class 2（运行期 ERR）＝本册失锁流主路径**——`sync_ok=1` 期间同步后 `sync_smp_err_x/y` 任一拉高（时钟未停·`rst_play` 无效·双片相位滑移）→**独立监视腿（不依赖 FSM 态·`SY_IDLE` 保持态同样监听）**清 `sync_ok`/`ioupd_allow`＋置 `err_dds_sync`（粘滞）→ `FAULT_LATCH` bit6。落点＝§4.2 端口行（`ref_clk_ok` 改「复位释放门闩镜像」语义＋**零独立同步器定谳**〔再同步结构性冗余：采样见 0 时 `rst_play` 已断言〕＋仅作启动门）·§4.3 `err` 行（载荷＝Class 2）·§7 运行中段整段改写·§9 `SY_OK` 行＋监视腿注·§11 CDC 两行（`ref_clk_ok` 直用→门闩镜像·`err` 载荷注）·§14 增「失锁两分类」验收行·§14.2 仿真意图随改·02-T5 扩。 |
 | **0.3** | 2026-12-11（NA·用户勘正轮·同日·冻结卷零触碰·A4.16 不触发）：**采样盲窗参数增补（用户指正 §8.4 B/C 搜索时序耦合）**——隐患核可＝`SY_ADJUST` 每步写 `0x0A`（4 字节 @≤10 MHz ≈4 µs）＋批末公共 UPDATE 后立入 `SY_VALIDATE` 采样，而新 `rx_dly` 生效链＝IO_UPDATE 提交＋AD9910 内部校验重算＋板级回传＋双 FF——立采会读到**旧 ERR=1**：轻则无谓跳步（浪费档位），重则**跳过唯一有效 `rx_dly` 档致 32 档全遍历后假失败**。钉定＝**`P_T_SYNC_SAMPLE` 盲窗（默认 32 拍 `clk_play`＝320 ns）**：每次批末公共 UPDATE 后（含 `SY_PROG` 初载）ERR 监视抑制——不判 OK 不判 ADJUST；窗满开始真采样·`P_T_SYNC_STABLE`（10 µs）盲窗后起算；`P_T_SYNC_TO`（100 ms）盲窗期照常计时（总超时语义不变）。搜索预算核算落册＝32 档全遍历 ≈32×(4 µs SPI＋0.32 µs 盲窗＋10 µs 稳定窗) ≈ **0.46 ms ≪ 100 ms**（余量 >200×）。盲窗充分性（AD9910 内部校验重算界）＝器件/台架面→02-T7 扩对证。落点＝§7 步 3·§8.4 C 整段改写·§9 `SY_VALIDATE` 行（参数列增 `P_T_SYNC_SAMPLE`=32 拍）·§12 参数表增行·§14.2 仿真意图增盲窗边界向量·02-T7 扩。 |
+| **0.4** | 2026-12-11（NA·用户裁定轮·同日·冻结卷零触碰·A4.16 不触发）：**锁两相语义定谳（用户裁定·上电滞回＋运行单拍直锁）**——00 册随升 v0.11（§3.5 上电释放相滞回门闩 `P_T_LOCK_DWELL`＋运行相 FLT 单拍直锁＋解耦纪律＋§5.9 参数行）；本册 Class 1 面随精化：§7 Class 1 段改两相表述（上电释放相＝滞回门闩·启动门消费稳定锁事实；运行相＝功能域复位照旧＋**故障可见性＝FLT 单拍直锁**〔`~mmcm_locked_s` 下降沿零去抖·单 `clk_sys` 拍锁存硬故障→A 层 `global_mute`＋粘滞位·**解耦纪律＝复位脸仅 `FPGA_NRST`/显式清故障·不受锁门闩衍生复位清零**〕）·§4.2 `ref_clk_ok` 行随注滞回驻留·§11 门闩镜像行随注·02-T5 扩（单拍直锁/粘滞解耦/`FAULT_LATCH` 位选＝05 册定谳点）。ARCH §6 冻结卷零触碰（实现精化·05 册起草对表·冲突走变更票）。 |
