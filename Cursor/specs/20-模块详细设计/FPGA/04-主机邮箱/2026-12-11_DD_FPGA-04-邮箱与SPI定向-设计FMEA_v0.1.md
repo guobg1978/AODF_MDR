@@ -1,7 +1,7 @@
 # DD · FPGA-MBX 邮箱与 SPI 定向 设计 FMEA（MDR 流模式）
 
 日期：2026-12-11 · **版本 0.1**（首版·三件套轮〔拍板㉘〕） · 类型：`DD` / FMEA
-对象：[FPGA-04 邮箱与 SPI 定向 DD v0.6](./2026-12-10_DD_FPGA-04-邮箱与SPI定向_v0.1.md)
+对象：[FPGA-04 邮箱与 SPI 定向 DD v0.8](./2026-12-10_DD_FPGA-04-邮箱与SPI定向_v0.1.md)
 断言清单：[断言清单 v0.1](./2026-12-11_DD_FPGA-04-邮箱与SPI定向-断言清单_v0.1.md)
 系统 FMEA：[SYS MDR 需求分解与设计 FMEA 摘要 v0.18](../../../00-系统需求/2026-12-09_SYS_MDR需求分解与设计FMEA摘要.md)
 **平移锚（硬·治理册 §6）**：旧仓 `2026-09-28_DD_FPGA-MBX-设计FMEA_v0.1.md`（文内 v0.2a·T04-01..19＋RF1/RF2·`E:\Project\Laser\AODF` @`d06fd7c` 只读）＝**平移素材·不直接继承**——传输三件（SL_FSM/三向 ST_FSM/dbg_proxy）失效模式族沿旧号重锚；reg_file MDR 页失效模式全量新写（旧 `.xlsx` 不迁移）。

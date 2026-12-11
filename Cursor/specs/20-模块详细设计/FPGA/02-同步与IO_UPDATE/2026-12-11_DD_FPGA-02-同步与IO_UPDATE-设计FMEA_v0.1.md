@@ -1,7 +1,7 @@
 # DD · FPGA-SYN 同步与 IO_UPDATE 设计 FMEA（MDR 流模式）
 
 日期：2026-12-11 · **版本 0.1**（首版·三件套轮〔拍板㉘〕） · 类型：`DD` / FMEA
-对象：[FPGA-02 同步与 IO_UPDATE DD v0.7](./2026-12-11_DD_FPGA-02-同步与IO_UPDATE_v0.1.md)
+对象：[FPGA-02 同步与 IO_UPDATE DD v0.9](./2026-12-11_DD_FPGA-02-同步与IO_UPDATE_v0.1.md)
 断言清单：[断言清单 v0.1](./2026-12-11_DD_FPGA-02-同步与IO_UPDATE-断言清单_v0.1.md)
 系统 FMEA：[SYS MDR 需求分解与设计 FMEA 摘要 v0.18](../../../00-系统需求/2026-12-09_SYS_MDR需求分解与设计FMEA摘要.md)（§3 FPGA-36 多片同步面）
 **平移锚（硬·治理册 §6）**：旧仓 `2026-09-29_DD_FPGA-SYN-设计FMEA_v0.1.md`（文内 v0.2·T02-01..18·八项 RPN≥100·`E:\Project\Laser\AODF` @`d06fd7c` 只读）＝**原样平移底稿**——八项复验映射保持旧号＋新线增量续号（旧 `.xlsx` 不迁移）。
