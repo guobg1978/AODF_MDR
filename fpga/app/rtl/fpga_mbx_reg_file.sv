@@ -149,7 +149,8 @@ module fpga_mbx_reg_file
   logic [15:0] dbg_status_q, dbg_err_q;
   logic        dbg_en_q;
   logic        dbg_rej_q;    // 拒绝进入粘滞（ICD D-03·DBG_STATE=2 承旧语义）
-  logic [15:0] dbg_data0_q, dbg_data1_q, dbg_data2_q, dbg_data3_q;
+  logic [15:0] dbg_data_q [0:31]; // DBG_DATA 32×u16 窗（0x0050..0x006F·旧 ICD「09」冻行·04 册 §9.1 DBG_DATA[0..31]）
+  integer      di;               // 窗复位循环索引
   // 写路径 FSM
   logic [15:0] wr_addr_q;
   logic        wr_phase_q;   // 0=待低字节 1=待高字节（每寄存器小端·低字节先）
@@ -278,11 +279,17 @@ module fpga_mbx_reg_file
       end
       ADDR_FRAME_STATUS, ADDR_ERR_FLAGS: wr_target_w = 1'b1;                   // W0C 写 0 清
       ADDR_DBG_EN, ADDR_DBG_TARGET, ADDR_DBG_ADDR_HI, ADDR_DBG_ADDR_LO, ADDR_DBG_LEN,
-      ADDR_DBG_CMD, ADDR_DBG_DATA0, ADDR_DBG_DATA1, ADDR_DBG_DATA2, ADDR_DBG_DATA3:
+      ADDR_DBG_CMD:
         wr_target_w = 1'b1;                                                    // DBG 窗（受理条件在副作用段）
       default: wr_target_w = 1'b0;                                             // RSV/只读/裁址
     endcase
+    // DBG_DATA 32×u16 窗（0x0050..0x006F）：范围段可写（case 显式枚举外·xvlog 勘正轮补）
+    if ((sl_addr >= ADDR_DBG_DATA0) && (sl_addr <= ADDR_DBG_DATA_LAST)) wr_target_w = 1'b1;
   end
+
+  // INIT 从口写拒辖域（DD §8 ⑤·从口写事务仅·私有 strobe 旁路）
+  logic init_wr_reject;
+  assign init_wr_reject = (fpga_state == ST_INIT);
 
   // 门链裁决（DD §7.3 ①序：INIT 写拒→域校验→专用门控→RSV/只读）
   logic wr_exec, wr_dom_rej, wr_nack;
@@ -298,9 +305,6 @@ module fpga_mbx_reg_file
       else                   wr_exec    = 1'b1;
     end
   end
-
-  logic init_wr_reject;
-  assign init_wr_reject = (fpga_state == ST_INIT);
 
   // 读越界判（图＝0x0000..0x0080＋0x0100..0x013F·图内未枚举＝RSV 读 0 不 nack·图外＝越界）
   function automatic logic addr_in_map(input logic [15:0] a);
@@ -414,12 +418,11 @@ module fpga_mbx_reg_file
       ADDR_DBG_STATUS:         rd_word = dbg_status_q;
       ADDR_DBG_ERR:            rd_word = dbg_err_q;
       ADDR_DBG_CAPS:           rd_word = DBG_CAPS_WORD;
-      ADDR_DBG_DATA0:          rd_word = dbg_data0_q;
-      ADDR_DBG_DATA1:          rd_word = dbg_data1_q;
-      ADDR_DBG_DATA2:          rd_word = dbg_data2_q;
-      ADDR_DBG_DATA3:          rd_word = dbg_data3_q;
       default: rd_word = 16'h0;                                  // RSV/裁址读 0（ICD §5/§6）
     endcase
+    // DBG_DATA 32×u16 窗读（0x0050..0x006F·减基址索引·承旧 D-15 布局·xvlog 勘正轮补）
+    if ((rd_addr_q >= ADDR_DBG_DATA0) && (rd_addr_q <= ADDR_DBG_DATA_LAST))
+      rd_word = dbg_data_q[rd_addr_q - ADDR_DBG_DATA0];
     if (!addr_in_map(rd_addr_q)) rd_oob = 1'b1;                  // 图外越界（读侧 nack→slave 记错）
   end
 
@@ -482,7 +485,7 @@ module fpga_mbx_reg_file
       dbg_target_q <= 16'h0; dbg_addr_hi_q <= 16'h0; dbg_addr_lo_q <= 16'h0;
       dbg_len_q <= 16'h0; dbg_status_q <= 16'h0; dbg_err_q <= 16'h0; dbg_en_q <= 1'b0;
       dbg_rej_q <= 1'b0;
-      dbg_data0_q <= 16'h0; dbg_data1_q <= 16'h0; dbg_data2_q <= 16'h0; dbg_data3_q <= 16'h0;
+      for (di = 0; di < 32; di = di + 1) dbg_data_q[di] <= 16'h0;
       pair_lo_q <= 16'h0; pair_pend_q <= 1'b0;
       clr_fault_pend_q <= 1'b0;
       req_maint <= 1'b0; allow_recover <= 1'b0; mute_soft <= 1'b0;
@@ -599,10 +602,6 @@ module fpga_mbx_reg_file
           ADDR_DBG_ADDR_HI: dbg_addr_hi_q <= ww;
           ADDR_DBG_ADDR_LO: dbg_addr_lo_q <= ww;
           ADDR_DBG_LEN:     dbg_len_q <= ww;
-          ADDR_DBG_DATA0:   dbg_data0_q <= ww;
-          ADDR_DBG_DATA1:   dbg_data1_q <= ww;
-          ADDR_DBG_DATA2:   dbg_data2_q <= ww;
-          ADDR_DBG_DATA3:   dbg_data3_q <= ww;
           ADDR_DBG_CMD: begin
             // DBG_CMD 仅 DBG_STATE=已使能受理（DD §4.4·MDR 无播出态·DEBUG 内读写均按白名单）
             if (dbg_en_q && (fpga_state == ST_DEBUG)) begin
@@ -613,8 +612,8 @@ module fpga_mbx_reg_file
               dbg_addr_hi_o <= dbg_addr_hi_q;
               dbg_addr_lo_o <= dbg_addr_lo_q;
               dbg_len_o     <= dbg_len_q;
-              dbg_d0_o <= dbg_data0_q; dbg_d1_o <= dbg_data1_q;
-              dbg_d2_o <= dbg_data2_q; dbg_d3_o <= dbg_data3_q;
+              dbg_d0_o <= dbg_data_q[0]; dbg_d1_o <= dbg_data_q[1];
+              dbg_d2_o <= dbg_data_q[2]; dbg_d3_o <= dbg_data_q[3];
               dbg_status_q <= DBG_STATUS_BUSY;
             end else begin
               dbg_status_q <= DBG_STATUS_FAIL;
@@ -623,6 +622,9 @@ module fpga_mbx_reg_file
           end
           default: ;
         endcase
+        // DBG_DATA 32×u16 窗写（0x0050..0x006F·减基址索引·xvlog 勘正轮补）
+        if ((wa >= ADDR_DBG_DATA0) && (wa <= ADDR_DBG_DATA_LAST))
+          dbg_data_q[wa - ADDR_DBG_DATA0] <= ww;
 
         // CTRL_CMD 副作用（码表收缩 1/3/4/7·写后下一拍自清·DD §4.3.3）
         if (wa == ADDR_CTRL_CMD) begin
@@ -668,10 +670,10 @@ module fpga_mbx_reg_file
       if (dbg_done_i) begin
         dbg_status_q <= dbg_ok_i ? 16'd2 : DBG_STATUS_FAIL;
         if (!dbg_ok_i) dbg_err_q <= dbg_err_i;
-        dbg_data0_q <= dbg_rdata_i[15:0];
-        dbg_data1_q <= dbg_rdata_i[31:16];
-        dbg_data2_q <= dbg_rdata_i[47:32];
-        dbg_data3_q <= dbg_rdata_i[63:48];
+        dbg_data_q[0] <= dbg_rdata_i[15:0];
+        dbg_data_q[1] <= dbg_rdata_i[31:16];
+        dbg_data_q[2] <= dbg_rdata_i[47:32];
+        dbg_data_q[3] <= dbg_rdata_i[63:48];
       end
 
       // 强制退调试（DD §4.4）：DF_REQ 高／OWN_MCU_FLASH

@@ -195,6 +195,7 @@ package fpga_mbx_pkg;
   localparam logic [15:0] ADDR_DBG_ERR       = 16'h0048;
   localparam logic [15:0] ADDR_DBG_CAPS      = 16'h0049;
   localparam logic [15:0] ADDR_DBG_DATA0     = 16'h0050; // DBG_DATA 连续块首址（承旧 D-15 布局）
+  localparam logic [15:0] ADDR_DBG_DATA_LAST = 16'h006F; // 窗末＝32×u16＝64 B（0x0050..0x006F·旧 ICD「09」冻行＋04 册 §9.1 DBG_DATA[0..31]·xvlog 编译轮勘正补）
   localparam logic [15:0] DBG_EN_KEY         = 16'hA55A; // 门闩字（承旧 D-01）
   // DBG_TARGET（承旧·目标 1 SRAM 裁＝DBG_CAPS bit0=0·白名单外拒绝；目标 2 区号细表＝01 册定谳点）
   localparam logic [15:0] DBG_TGT_SRAM   = 16'd1; // 裁（保留码值仅作拒绝判据·DD §7.4）
