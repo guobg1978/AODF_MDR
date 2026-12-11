@@ -1,8 +1,8 @@
 # DD · FPGA-SYN 同步与 IO_UPDATE（MDR 流模式·开篇）
 
-日期：2026-12-11 · **版本 0.2**（0.2＝失锁两分类勘正轮〔同日〕·详修订行） · 类型：`DD`  
+日期：2026-12-11 · **版本 0.3**（0.3＝采样盲窗参数轮〔同日〕·详修订行） · 类型：`DD`  
 模块：**FPGA-SYN**（英文：Sync & IO_UPDATE·中文：同步与 IO_UPDATE；目录 `02`）·例化 `u_syn`·建议源文件 `aodf_syn.v`  
-状态：**开篇 v0.2**（**原样平移**·W4-FPGA-01 票第 5 件·README 起草序 00→04→01→13→**02**→05→06→07→10）
+状态：**开篇 v0.3**（**原样平移**·W4-FPGA-01 票第 5 件·README 起草序 00→04→01→13→**02**→05→06→07→10）
 
 > **平移登记锚（硬·治理册 §6）**：旧仓 [`Cursor/specs/20-模块详细设计/FPGA/02-同步与IO_UPDATE/2026-09-29_DD_FPGA-SYN-同步与IO_UPDATE_v0.1.md`]（**文内 v0.8.1**·456 行·SYN-T1..T5 全关·G1 文档门通过·`E:\Project\Laser\AODF` @`d06fd7c` 只读）——**原样平移**（FPGA README 册集表 02 行：「同步与 IO_UPDATE v0.1（31 KB）｜`fpga_dds_ioupd`（复用底座）」）。伴生件（旧 `DD_FPGA-SYN-断言清单 v0.2`／`设计FMEA v0.2`）＝三件套素材·随册后补（02-T1）。**勘察原件不入库**。
 
@@ -195,7 +195,7 @@ flowchart LR
 
 1. 经 SPI 写双片 **Multichip Sync** 寄存器（手册 **`0x0A`**）：同步接收使能、input sync receiver delay、sync state preset（双片默认相同）、sync validation delay（默认意图 **4** @1 GHz ≈300 ps·参数 `P_SYNC_VAL_DLY`）。  
 2. 确认 CFR2 **未**禁 validation（§8.2·`P_CFR2_BOOT` 已满足）。  
-3. 等待硬件 Master SYNC_OUT→ADCLK846→双 SYNC_IN 稳定；采样 `sync_smp_err_x/y`（双 FF 后）。  
+3. 等待硬件 Master SYNC_OUT→ADCLK846→双 SYNC_IN 稳定；**过 `P_T_SYNC_SAMPLE` 盲窗后**采样 `sync_smp_err_x/y`（双 FF 后·§8.4 C——盲窗＝每次装载/步进后 ERR 未生效期·防采旧值无谓跳步）。  
 4. 若任一侧 ERR=1：在 `P_SYNC_DLY_MAX`（默认 **31**）内步进调整 receiver delay 并重试 validation；每步批末公共 UPDATE（本册自打）。  
 5. 双轴 ERR 均为 0 并保持 `P_T_SYNC_STABLE`（默认 **10 µs**）→ 置 `sync_ok=1`、`ioupd_allow=1`。  
 6. 超时或 delay 耗尽 → `sync_fail`；`cfg_fsm` 重试至 `P_N_SYNC_RETRY`（16·属 01 册）；耗尽 → `C_FAULT_SYNC` 并按五层门控停机（出光禁令由 FSM 态＋A 层消隐执行·清使能最终门闩归 05 册）。
@@ -293,7 +293,7 @@ word = (P_SYNC_VAL_DLY << 28)
 
 #### C · 与 `SY_VALIDATE` 的衔接
 
-写完（含批末公共 UPDATE）后进入校验：采样已同步的 `sync_smp_err_x/y`；双轴为 0 并保持 `P_T_SYNC_STABLE` → `SY_OK`；否则在超时前走 `SY_ADJUST`。
+写完（含批末公共 UPDATE）后进入校验：**先开 `P_T_SYNC_SAMPLE` 盲窗**（默认 **32 拍 `clk_play`＝320 ns**·v0.3 增）——窗内 ERR 监视抑制（不判 OK 不判 ADJUST·**旧值隔离**：刚打完 IO_UPDATE 的下一拍不得立刻采样旧 ERR=1 而无谓跳步）；窗满后开始真采样：双轴 ERR=0 并保持 `P_T_SYNC_STABLE`（10 µs·盲窗后起算）→ `SY_OK`；ERR=1 → `SY_ADJUST`；总超时 `P_T_SYNC_TO`（100 ms）盲窗期照常计时。搜索预算核算：32 档全遍历 ≈32×(4 µs SPI＋0.32 µs 盲窗＋10 µs 稳定窗) ≈ **0.46 ms ≪ 100 ms**（余量 >200×）。盲窗充分性（AD9910 内部校验重算界）＝器件/台架面·02-T7 对证。
 
 ### 8.5 调试白名单旁证
 
@@ -327,7 +327,7 @@ word = (P_SYNC_VAL_DLY << 28)
 | --- | --- | --- | --- | --- | --- | --- |
 | `SY_IDLE` | 空闲 | 无规程 | `sync_busy=0`；`sync_ok` 保持上次除非复位 | `sync_start=1` 且 `ref_clk_ok` → `SY_PROG` | — | — |
 | `SY_PROG` | 写同步寄存器 | 请求 SPI 写双片 **`0x0A`**；`sync_busy=1`；清本轮 `sync_ok` | `ioupd_allow=0` | 写完（含批末引脚） → `SY_VALIDATE` | SPI 失败 → `SY_FAIL` | — |
-| `SY_VALIDATE` | 校验采样 | 采 ERR；开 `P_T_SYNC_TO` | 可微调 delay | 双轴 ERR=0 满 `P_T_SYNC_STABLE` → `SY_OK` | ERR 持续则 → `SY_ADJUST`；总超时 → `SY_FAIL` | `P_T_SYNC_TO`=**100 ms** |
+| `SY_VALIDATE` | 校验采样 | **先盲窗 `P_T_SYNC_SAMPLE`**（ERR 抑制·防采旧值）；窗满采 ERR；开 `P_T_SYNC_TO` | 可微调 delay | 双轴 ERR=0 满 `P_T_SYNC_STABLE` → `SY_OK` | ERR=1 → `SY_ADJUST`；总超时 → `SY_FAIL` | `P_T_SYNC_SAMPLE`=**32 拍**·`P_T_SYNC_TO`=**100 ms** |
 | `SY_ADJUST` | 调延迟 | receiver delay+1 并批末 UPDATE | — | → `SY_VALIDATE` | delay>`P_SYNC_DLY_MAX` → `SY_FAIL` | `P_SYNC_DLY_MAX`=**31** |
 | `SY_OK` | 成功 | `sync_ok=1`；`ioupd_allow=1`；`sync_busy=0` | — | → `SY_IDLE`（保持 ok） | 运行期 ERR（Class 2）→ 清 ok/allow＋置 `err_dds_sync` 回 `SY_IDLE`〔Class 1＝复位树直清·§7〕 | — |
 | `SY_FAIL` | 本轮失败 | `sync_fail` 脉冲；`sync_ok=0`；`ioupd_allow=0`；置 `err_dds_sync`（粘滞） | 消隐 | → `SY_IDLE` | — | 主机计重试 |
@@ -371,7 +371,8 @@ stateDiagram-v2
 | 参数 ID | 中文名 | 冻结值 | 说明 |
 | --- | --- | --- | --- |
 | `P_T_SYNC_TO` | 单次 Sync 规程超时 | **100 ms** | `SY_VALIDATE` 总超时（与 01 册 §9.1 `C_SYNC` 行「100 ms/轮」同值同源） |
-| `P_T_SYNC_STABLE` | 双轴 ERR=0 保持窗 | **10 µs** | 进入 `SY_OK` 前 |
+| `P_T_SYNC_STABLE` | 双轴 ERR=0 保持窗 | **10 µs** | 进入 `SY_OK` 前（盲窗后起算） |
+| `P_T_SYNC_SAMPLE` | 装载/步进后采样盲窗 | **32 拍（320 ns）** | 每次批末公共 UPDATE 后 ERR **未生效期隔离**——覆盖 IO_UPDATE 提交＋AD9910 内部校验重算＋板级回传＋双 FF；窗内不判 OK 不判 ADJUST（**防旧 ERR=1 无谓跳步**·甚至跳过唯一有效档致全搜索假失败）；内部重算界＝器件面·02-T7 台架对证（v0.3 增·用户提案） |
 | `P_SYNC_DLY_MAX` | receiver delay 上限 | **31** | 步进耗尽 → 失败 |
 | `P_SYNC_VAL_DLY` | sync validation delay 默认 | **4** | @1 GHz ≈300 ps 意图 |
 | `P_N_SYNC_RETRY` | `cfg_fsm` 重试次数 | **16** | 属 01 册；本册旁证（§9.1 `C_SYNC` 行「重试 16」同源） |
@@ -435,7 +436,7 @@ stateDiagram-v2
 
 | 层 | 范围 | 最低用例意图 |
 | --- | --- | --- |
-| **模块仿真** | `u_syn`；须覆盖断言清单 `A02-*` 必做（02-T1） | 地址恒 `0x0A`；X/Y 初值字；批末单次公共 UPDATE（本册自打）；规程中 `ioupd_allow=0`；SPI 错→`SY_FAIL`；满稳定窗→`SY_OK`；运行 ERR 失锁清标志＋失锁两分类分流（Class 1 复位重建／Class 2 ERR 独立监视腿锁存）；delay 耗尽/超时失败 |
+| **模块仿真** | `u_syn`；须覆盖断言清单 `A02-*` 必做（02-T1） | 地址恒 `0x0A`；X/Y 初值字；批末单次公共 UPDATE（本册自打）；规程中 `ioupd_allow=0`；SPI 错→`SY_FAIL`；满稳定窗→`SY_OK`；运行 ERR 失锁清标志＋失锁两分类分流（Class 1 复位重建／Class 2 ERR 独立监视腿锁存）；delay 耗尽/超时失败；`P_T_SYNC_SAMPLE` 盲窗边界向量（窗内旧 ERR 不触发跳步/判 OK·窗满隔离解除） |
 | **与 01 册联仿** | SYN + `spi_cfg`/`cfg_fsm` | `C_SYNC` 握手；仲裁优先级高于调试；`ioupd_cfg_req` boot 批末代打；`sync_ok=0` 时运行期重写/调试写无运行时 UPDATE |
 | **板级 / 台架** | 双片 AD9910 + ADCLK846 路径 | 注入/观察 `SYNC_SMP_ERR`；成功后双轴 ERR=0；ILA 偏斜 ≤1 SYSCLK；失败重试至 `C_FAULT_SYNC` 旁证（02-T7·O14 同轮旁证） |
 
@@ -459,7 +460,7 @@ stateDiagram-v2
 | 02-T4 | IO_UPDATE 引脚 STA（IOB 单寄存/脉宽 10 ns/偏斜 ≤1 SYSCLK 路径） | 开（06 册＋MDR-FPGA-01① 同轮总账） |
 | 02-T5 | `err_dds_sync` 旁证消费面认领（05 册·MBX `FAULT_LATCH` bit6=`lat_sync_fail` 链＋清使能最终门闩）**＋Class 1 系统级失锁链可见性认领**（mmcm 掉锁→`rst_play` 复位树事件·`LMK_PLL_OK` 入 FLT·ARCH §6——u_syn 零置位面·05 册消费） | 开（05 册） |
 | 02-T6 | 板级 Sync 拓扑对证（ADCLK846 OUT5/OUT3 等长/X 回灌 Y 扇入/`DDSX/Y_SYNC_ERR` 板级网＝HW-DD/W3 layout 票面·拍板④ 前提） | 开（挂票） |
-| 02-T7 | 台架实测（AN-1580 三要素验证/ERR 搜索收敛性/偏斜 ILA ≤1 SYSCLK——O14 同轮旁证） | 开（W6/O14） |
+| 02-T7 | 台架实测（AN-1580 三要素验证/ERR 搜索收敛性/偏斜 ILA ≤1 SYSCLK/**`P_T_SYNC_SAMPLE` 盲窗充分性**〔AD9910 内部校验重算界〕——O14 同轮旁证） | 开（W6/O14） |
 | 02-T8 | 13 册 §4「02 册（待开·指针）」指针更新（→已开 v0.1·互见已落） | 登记（13 册下轮轻补·不涉冻结标量） |
 
 ## 17. 修订
@@ -468,3 +469,4 @@ stateDiagram-v2
 | --- | --- |
 | **0.1** | 2026-12-11（NA·W4-FPGA 第 5 件·票 W4-FPGA-01·「02」用户指令）：开篇。**原样平移**自旧 FPGA-SYN 册 v0.8.1（@d06fd7c·SYN-T1..T5 全关）＋断言清单 v0.2/设计 FMEA v0.2 伴生素材：①SY_FSM 六态/A3.9 状态表/A3.11 互联/A3.12 粒度逐字承；②§8 SYN-T2 冻结章全量（Table 26 字段映射/组字公式/初值字/事务序列 A1·B1·C/地址空号 A2.5·B9.13/`sync_spi_*` 统一名）；③门控窗四行/参数六项/规程六步/运行失锁流逐字承。**单形态纯化＋新线定谳（八处·详 §15 登记行）**：消费者 MDR 化（点列/轨迹面出局）·IO_UPDATE 引脚主责归本册（IOB 单寄存公共同源单网＋`ioupd_cfg_req` boot 代打新口＋done 语义精化）·`P_CFR2_BOOT` 锚 `0x0040005C`·`ref_clk_ok` 真源锚 `mmcm_locked`·`err_dds_sync` 粘滞电平定谳·双 FF 本体收口本册·资源 A35T 重述 1.2%~2.4%·「暂放 u_dds」过渡条款裁除。**互见声明**＝13 册零交（§0·chirp 不经 IO_UPDATE/MDR-15）。**同批联签**：01 册 v0.5（§9.5 指针转实口·`sync_spi_*` 九线族＋`ioupd_cfg_req` 增补＋§9.2 批末代打注＋01-T3 大部收口）·00 册 v0.10（§5.4.3 补登 `SYNC_SMP_ERR_X/Y` 器件侧错脚）。开口 02-T1..T8。冻结卷零触碰（A4.16 不触发）。 |
 | **0.2** | 2026-12-11（NA·用户勘正轮·同日·冻结卷零触碰·A4.16 不触发）：**失锁两分类定谳（用户指正 §4.2/§11 `ref_clk_ok` 复位/异步语义风险）**——前提核可＝00 册 §3.5 复位树（`FPGA_NRST`×MMCM 锁定相与·「未锁定两域保持复位」不变量）＋01 册 §9.1 `C_OK` 行「`mmcm_locked` 丢失→回 `C_POR`」：运行中 mmcm 掉锁＝`rst_play` **异步断言**·`clk_play` 全域（含本册 `sync_ok`/`ioupd_allow`/`err_dds_sync` 本体）硬复位——原「运行中 `ref_clk_ok` 丢失→置 `err_dds_sync`」腿**结构性不可达且具误导性**（SY_FSM 来不及走流·err 本体复位即清·05 册/主机抓不到原因）。定谳＝**Class 1（mmcm 掉锁）＝复位树事件·归 TOP/FLT 系统级失锁链**（`LMK_PLL_OK` 入 FLT·ARCH §6·05 册消费面·02-T5 扩）——`err_dds_sync` 该路径不置位也置不了·可见性由系统链＋复位重建（boot→`C_SYNC` 重同步）承担；**Class 2（运行期 ERR）＝本册失锁流主路径**——`sync_ok=1` 期间同步后 `sync_smp_err_x/y` 任一拉高（时钟未停·`rst_play` 无效·双片相位滑移）→**独立监视腿（不依赖 FSM 态·`SY_IDLE` 保持态同样监听）**清 `sync_ok`/`ioupd_allow`＋置 `err_dds_sync`（粘滞）→ `FAULT_LATCH` bit6。落点＝§4.2 端口行（`ref_clk_ok` 改「复位释放门闩镜像」语义＋**零独立同步器定谳**〔再同步结构性冗余：采样见 0 时 `rst_play` 已断言〕＋仅作启动门）·§4.3 `err` 行（载荷＝Class 2）·§7 运行中段整段改写·§9 `SY_OK` 行＋监视腿注·§11 CDC 两行（`ref_clk_ok` 直用→门闩镜像·`err` 载荷注）·§14 增「失锁两分类」验收行·§14.2 仿真意图随改·02-T5 扩。 |
+| **0.3** | 2026-12-11（NA·用户勘正轮·同日·冻结卷零触碰·A4.16 不触发）：**采样盲窗参数增补（用户指正 §8.4 B/C 搜索时序耦合）**——隐患核可＝`SY_ADJUST` 每步写 `0x0A`（4 字节 @≤10 MHz ≈4 µs）＋批末公共 UPDATE 后立入 `SY_VALIDATE` 采样，而新 `rx_dly` 生效链＝IO_UPDATE 提交＋AD9910 内部校验重算＋板级回传＋双 FF——立采会读到**旧 ERR=1**：轻则无谓跳步（浪费档位），重则**跳过唯一有效 `rx_dly` 档致 32 档全遍历后假失败**。钉定＝**`P_T_SYNC_SAMPLE` 盲窗（默认 32 拍 `clk_play`＝320 ns）**：每次批末公共 UPDATE 后（含 `SY_PROG` 初载）ERR 监视抑制——不判 OK 不判 ADJUST；窗满开始真采样·`P_T_SYNC_STABLE`（10 µs）盲窗后起算；`P_T_SYNC_TO`（100 ms）盲窗期照常计时（总超时语义不变）。搜索预算核算落册＝32 档全遍历 ≈32×(4 µs SPI＋0.32 µs 盲窗＋10 µs 稳定窗) ≈ **0.46 ms ≪ 100 ms**（余量 >200×）。盲窗充分性（AD9910 内部校验重算界）＝器件/台架面→02-T7 扩对证。落点＝§7 步 3·§8.4 C 整段改写·§9 `SY_VALIDATE` 行（参数列增 `P_T_SYNC_SAMPLE`=32 拍）·§12 参数表增行·§14.2 仿真意图增盲窗边界向量·02-T7 扩。 |
